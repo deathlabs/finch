@@ -26,6 +26,16 @@ update:
 	cargo update
 
 # ---------------------------------------------------------
+# Check Rust formatting and run Clippy.
+# ---------------------------------------------------------
+
+.PHONY: lint
+.SILENT: lint
+lint:
+	cargo +stable fmt --check
+	cargo +stable clippy --locked --all-targets -- -D warnings
+
+# ---------------------------------------------------------
 # Generate an SBOM for the artifact.
 # ---------------------------------------------------------
 

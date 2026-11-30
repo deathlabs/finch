@@ -74,7 +74,7 @@ pub fn delete_component(
         )));
     }
     components.remove(index);
-    return Ok(());
+    Ok(())
 }
 
 /// Delete a control from one component. Force also deletes mappings that cite it.
@@ -86,7 +86,7 @@ pub fn delete_control(components: &mut [Component], input: &DeleteControl) -> Re
         component.rules.retain_mut(|group| {
             let was_empty: bool = group.rules.is_empty();
             group.rules.retain(|rule| rule.control != control);
-            return !group.rules.is_empty() || was_empty;
+            !group.rules.is_empty() || was_empty
         });
     } else {
         let mut dependents: Vec<String> = Vec::new();
@@ -106,7 +106,7 @@ pub fn delete_control(components: &mut [Component], input: &DeleteControl) -> Re
         }
     }
     component.controls.retain(|existing| existing != control);
-    return Ok(());
+    Ok(())
 }
 
 /// Delete a mapping by component, scanner, normalized rule ID, and control.
@@ -119,5 +119,5 @@ pub fn delete_rule(components: &mut [Component], input: &DeleteRule) -> Result<(
     if group.rules.is_empty() {
         component.rules.remove(group_index);
     }
-    return Ok(());
+    Ok(())
 }

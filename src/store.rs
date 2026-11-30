@@ -10,14 +10,12 @@ use crate::model::MappingsFile;
 
 pub fn load(path: &Path) -> Result<MappingsFile, Error> {
     let file: File = File::open(path)?;
-    return Ok(serde_yaml_ng::from_reader(BufReader::new(file))?);
+    Ok(serde_yaml_ng::from_reader(BufReader::new(file))?)
 }
 
 /// Replace or create a document atomically.
 pub fn save(path: &Path, document: &MappingsFile) -> Result<(), Error> {
-    return with_lock(path, |path| {
-        return save_locked(path, document);
-    });
+    with_lock(path, |path| save_locked(path, document))
 }
 
 /// Hold the same lock from before reading through the final rename.
@@ -25,11 +23,11 @@ pub fn update(
     path: &Path,
     operation: impl FnOnce(&mut MappingsFile) -> Result<(), Error>,
 ) -> Result<(), Error> {
-    return with_lock(path, |path| {
+    with_lock(path, |path| {
         let mut document: MappingsFile = load(path)?;
         operation(&mut document)?;
-        return save_locked(path, &document);
-    });
+        save_locked(path, &document)
+    })
 }
 
 fn with_lock(path: &Path, operation: impl FnOnce(&Path) -> Result<(), Error>) -> Result<(), Error> {
@@ -64,7 +62,7 @@ fn with_lock(path: &Path, operation: impl FnOnce(&Path) -> Result<(), Error>) ->
         .truncate(false)
         .open(lock_path)?;
     lock.lock()?;
-    return operation(&path);
+    operation(&path)
 }
 
 fn save_locked(path: &Path, document: &MappingsFile) -> Result<(), Error> {
@@ -83,7 +81,7 @@ fn save_locked(path: &Path, document: &MappingsFile) -> Result<(), Error> {
         file.as_file().set_permissions(permissions)?;
     }
     file.persist(path).map_err(|error| error.error)?;
-    return Ok(());
+    Ok(())
 }
 
 #[cfg(test)]
@@ -114,7 +112,7 @@ mod tests {
                     };
                     barrier.wait();
                     update(path, |document| {
-                        return ops::create_component(&mut document.components, &input);
+                        ops::create_component(&mut document.components, &input)
                     })
                     .unwrap();
                 });

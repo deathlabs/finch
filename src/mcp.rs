@@ -50,13 +50,12 @@ pub(crate) fn run(
         }
         log(record);
     }
-    return Ok(());
+    Ok(())
 }
 
 fn log(mut record: Value) {
     record["timestamp"] = json!(Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true));
     eprintln!("{record}");
-    return;
 }
 
 fn build_response(
@@ -91,15 +90,15 @@ fn build_response(
             .boxed();
     }
     if !request.headers().iter().any(|header| {
-        return header.field.equiv("Content-Type")
+        header.field.equiv("Content-Type")
             && header
                 .value
                 .as_str()
                 .split(';')
                 .next()
                 .is_some_and(|media_type| {
-                    return media_type.trim().eq_ignore_ascii_case("application/json");
-                });
+                    media_type.trim().eq_ignore_ascii_case("application/json")
+                })
     }) {
         return Response::empty(415).boxed();
     }
@@ -120,10 +119,10 @@ fn build_response(
         Ok(message) => {
             let response: Option<Value> = handle(&message, mappings_file);
             let mut message: Value = message;
-            if message["method"] == "tools/call" {
-                if let Some(params) = message.get_mut("params").and_then(Value::as_object_mut) {
-                    params.remove("arguments");
-                }
+            if message["method"] == "tools/call"
+                && let Some(params) = message.get_mut("params").and_then(Value::as_object_mut)
+            {
+                params.remove("arguments");
             }
             record["request"] = message;
             response
@@ -138,15 +137,15 @@ fn build_response(
             .with_header(header("Content-Type", "application/json"))
             .boxed();
     }
-    return Response::empty(202).boxed();
+    Response::empty(202).boxed()
 }
 
 fn header(name: &str, value: &str) -> Header {
-    return Header::from_bytes(name, value).expect("valid static HTTP header");
+    Header::from_bytes(name, value).expect("valid static HTTP header")
 }
 
 fn is_supported_version(version: &str) -> bool {
-    return matches!(version, PROTOCOL_VERSION | "2025-06-18" | "2025-03-26");
+    matches!(version, PROTOCOL_VERSION | "2025-06-18" | "2025-03-26")
 }
 
 fn handle(message: &Value, mappings_file: &Path) -> Option<Value> {
@@ -229,9 +228,9 @@ fn handle(message: &Value, mappings_file: &Path) -> Option<Value> {
         }
         _ => return Some(error(id, -32601, "Method not found.")),
     };
-    return Some(json!({"jsonrpc": "2.0", "id": id, "result": result}));
+    Some(json!({"jsonrpc": "2.0", "id": id, "result": result}))
 }
 
 fn error(id: &Value, code: i32, message: &str) -> Value {
-    return json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}});
+    json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
 }

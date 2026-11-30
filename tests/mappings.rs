@@ -82,13 +82,13 @@ fn cli_adds_and_gets_entries() {
     assert_eq!(component.rules[0].rules[0].id, "10038");
 
     let get = |entry: &str, name: &str, args: &[&str]| {
-        return Command::new(env!("CARGO_BIN_EXE_finch"))
+        Command::new(env!("CARGO_BIN_EXE_finch"))
             .args(["get", entry, "--mappings-file"])
             .arg(path)
             .args(["--component-name", name])
             .args(args)
             .output()
-            .unwrap();
+            .unwrap()
     };
     for args in [&[][..], &["--output-format", "json"]] {
         let output: Output = get("component", "Gateway", args);
@@ -209,13 +209,13 @@ fn cli_delete_checks_dependencies_and_force_limits_the_cascade() {
     store::save(path, &document).unwrap();
     let original: Vec<u8> = std::fs::read(path).unwrap();
     let delete = |entry: &[&str]| {
-        return Command::new(env!("CARGO_BIN_EXE_finch"))
+        Command::new(env!("CARGO_BIN_EXE_finch"))
             .args(["delete", "--mappings-file"])
             .arg(path)
             .args(entry)
             .args(["--component-name", "Gateway"])
             .output()
-            .unwrap();
+            .unwrap()
     };
 
     for (entry, message) in [

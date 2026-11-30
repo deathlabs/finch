@@ -41,7 +41,7 @@ impl Screen {
             if character.is_control() {
                 return '�';
             }
-            return character;
+            character
         }) {
             let character_width: usize = character.width().unwrap_or(0);
             if width + character_width > model.width && !line.is_empty() {
@@ -56,7 +56,6 @@ impl Screen {
             width += character_width;
         }
         self.lines.push(paint(&line, style));
-        return;
     }
 
     fn choices(&mut self, model: &TuiModel, choices: &[&str], cursor: usize) {
@@ -64,7 +63,6 @@ impl Screen {
             let prefix: &str = if cursor == index { "> " } else { "  " };
             self.line(model, &format!("{prefix}{choice}"), Style::Plain);
         }
-        return;
     }
 
     fn checklist(&mut self, model: &TuiModel) {
@@ -119,7 +117,6 @@ impl Screen {
                 Style::Detail,
             );
         }
-        return;
     }
 }
 
@@ -129,17 +126,14 @@ impl TuiModel {
         let mut view: View = View::new(&screen.lines.join("\n"));
         view.alt_screen = true;
         view.mouse_mode = MouseMode::MouseModeCellMotion;
-        return view;
+        view
     }
 
     pub(super) fn control_at_row(&self, row: usize) -> Option<usize> {
-        return self
-            .screen()
+        self.screen()
             .control_rows
             .into_iter()
-            .find_map(|(line, index)| {
-                return (line == row).then_some(index);
-            });
+            .find_map(|(line, index)| (line == row).then_some(index))
     }
 
     fn screen(&self) -> Screen {
@@ -172,7 +166,7 @@ impl TuiModel {
         screen.line(self, &status, Style::Detail);
         screen.line(self, "", Style::Plain);
         screen.line(self, self.help(), Style::Detail);
-        return screen;
+        screen
     }
 
     fn progress(&self, screen: &mut Screen) {
@@ -198,7 +192,7 @@ impl TuiModel {
             .map(|(index, label)| {
                 let marker: &str = if index <= stage { "●" } else { "○" };
                 let label: &str = if index == stage { &active_label } else { label };
-                return format!("{marker} {label}");
+                format!("{marker} {label}")
             })
             .collect();
         if labels.join("  ").width() > self.width {
@@ -220,11 +214,10 @@ impl TuiModel {
                 } else {
                     Style::Detail
                 };
-                return paint(label, style);
+                paint(label, style)
             })
             .collect();
         screen.lines.push(labels.join("  "));
-        return;
     }
 
     fn prompt(&self) -> Option<(String, Style)> {
@@ -260,7 +253,7 @@ impl TuiModel {
             Step::Saved => return None,
         };
         let prefix: String = format!("Step {number}.");
-        return Some((format!("{prefix} {title}"), Style::Step(prefix.len())));
+        Some((format!("{prefix} {title}"), Style::Step(prefix.len())))
     }
 
     fn render_input(&self, screen: &mut Screen) {
@@ -318,18 +311,17 @@ impl TuiModel {
                 }
             }
         }
-        return;
     }
 
     fn is_zap_manual(&self) -> bool {
-        return self.is_zap_step() && self.zap_manual;
+        self.is_zap_step() && self.zap_manual
     }
 
     fn help(&self) -> &'static str {
         if self.busy {
             return "ctrl+c: quit";
         }
-        return match self.step {
+        match self.step {
             Step::Plan => "enter: continue | tab: cycle JSON files | ctrl+c: quit",
             Step::ComponentType | Step::RuleControl => {
                 "enter: continue | ↑/↓: select | esc: back | ctrl+c: quit"
@@ -349,7 +341,7 @@ impl TuiModel {
             Step::Output => "enter: save | ctrl+c: quit",
             Step::Saved => "ctrl+r: start over | ctrl+c: quit",
             _ => "enter: continue | esc: back | ctrl+c: quit",
-        };
+        }
     }
 }
 
@@ -369,5 +361,5 @@ fn paint(text: &str, style: Style) -> String {
         Style::Error => "1;31",
         Style::Success => "1;32",
     };
-    return format!("\x1b[{code}m{text}\x1b[0m");
+    format!("\x1b[{code}m{text}\x1b[0m")
 }

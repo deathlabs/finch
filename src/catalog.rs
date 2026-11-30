@@ -11,43 +11,43 @@ pub const SCANNERS: &[Scanner] = &[Scanner::Zap, Scanner::Grype, Scanner::Semgre
 
 impl Scanner {
     pub fn find(name: &str) -> Result<Self, Error> {
-        return SCANNERS
+        SCANNERS
             .iter()
             .copied()
             .find(|scanner| scanner.name().eq_ignore_ascii_case(name.trim()))
-            .ok_or_else(|| Error::Invalid(format!("expected a supported scanner, got {name:?}")));
+            .ok_or_else(|| Error::Invalid(format!("expected a supported scanner, got {name:?}")))
     }
 
     pub fn name(self) -> &'static str {
-        return match self {
+        match self {
             Self::Zap => "ZAP",
             Self::Grype => "Grype",
             Self::Semgrep => "Semgrep",
-        };
+        }
     }
 
     pub fn known_rules(self) -> &'static [&'static str] {
-        return match self {
+        match self {
             Self::Zap => &[
                 "10020", "10021", "10038", "10062", "10202", "40012", "40003", "40018", "90019",
                 "90022",
             ],
             Self::Grype | Self::Semgrep => &[],
-        };
+        }
     }
 
     pub fn normalize_rule(self, rule: &str) -> Result<String, Error> {
         let rule: &str = rule.trim();
         let invalid = || {
-            return Error::Invalid(format!(
+            Error::Invalid(format!(
                 "expected a valid {} rule ID, got {rule:?}",
                 self.name()
-            ));
+            ))
         };
         if rule.is_empty() {
             return Err(invalid());
         }
-        return match self {
+        match self {
             Self::Zap if rule.bytes().all(|byte| byte.is_ascii_digit()) => {
                 let normalized: &str = rule.trim_start_matches('0');
                 Ok(if normalized.is_empty() {
@@ -71,12 +71,12 @@ impl Scanner {
             }
             Self::Semgrep if rule.bytes().all(is_identifier_byte) => Ok(rule.to_owned()),
             _ => Err(invalid()),
-        };
+        }
     }
 }
 
 fn is_identifier_byte(byte: u8) -> bool {
-    return byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-');
+    byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
 }
 
 #[cfg(test)]

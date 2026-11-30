@@ -57,12 +57,12 @@ impl Plan {
             .collect();
         controls.sort();
         controls.dedup();
-        return controls;
+        controls
     }
 }
 
 pub fn load(path: &Path) -> Result<Plan, Error> {
     let file: File = File::open(path)?;
     let document: PlanDocument = serde_json::from_reader(BufReader::new(file))?;
-    return Ok(document.plan);
+    Ok(document.plan)
 }

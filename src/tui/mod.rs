@@ -57,13 +57,12 @@ impl Selection {
         if !self.selected.remove(value) {
             self.selected.insert(value.to_owned());
         }
-        return;
     }
 
     fn visible(&self, count: usize, height: usize, reserved: usize) -> std::ops::Range<usize> {
         let limit: usize = height.saturating_sub(reserved).max(1);
         let start: usize = (self.cursor + 1).saturating_sub(limit);
-        return start..(start + limit).min(count);
+        start..(start + limit).min(count)
     }
 }
 
@@ -129,14 +128,12 @@ struct Saved {
 struct ResizeCheck;
 
 fn check_resize() -> Cmd {
-    return tick(Duration::from_millis(300), |_| {
-        return Some(Box::new(ResizeCheck));
-    });
+    tick(Duration::from_millis(300), |_| Some(Box::new(ResizeCheck)))
 }
 
 impl TuiModel {
     fn new(initial_path: Option<PathBuf>) -> Self {
-        return Self {
+        Self {
             step: Step::Plan,
             input: String::new(),
             busy: initial_path.is_some(),
@@ -157,19 +154,19 @@ impl TuiModel {
             message: String::new(),
             width: 80,
             height: 24,
-        };
+        }
     }
 
     fn load(path: PathBuf) -> Cmd {
-        return Some(Box::new(move || {
+        Some(Box::new(move || {
             let result = ssp::load(&path).map_err(|error| {
                 format!(
                     "Expected an OSCAL System Security Plan at {}: {error}",
                     path.display()
                 )
             });
-            return Some(Box::new(Loaded { path, result }));
-        }));
+            Some(Box::new(Loaded { path, result }))
+        }))
     }
 
     fn complete_path(&mut self) -> Cmd {
@@ -183,17 +180,16 @@ impl TuiModel {
         self.completion.request += 1;
         let request: usize = self.completion.request;
         let prefix: String = self.input.clone();
-        return Some(Box::new(move || {
+        Some(Box::new(move || {
             let result = files::completions(&prefix)
                 .map_err(|error| format!("Could not list JSON files: {error}"));
-            return Some(Box::new(Completed { request, result }));
-        }));
+            Some(Box::new(Completed { request, result }))
+        }))
     }
 
     fn clear_completions(&mut self) {
         self.completion.request += 1;
         self.completion.matches.clear();
-        return;
     }
 
     fn reset_component(&mut self) {
@@ -204,20 +200,17 @@ impl TuiModel {
         self.reset_rule_selection();
         self.rule_batch = RuleBatch::default();
         self.before_rule_batch = None;
-        return;
     }
 
     fn reset_rule_selection(&mut self) {
         self.zap_selection = Selection::default();
         self.zap_manual = false;
-        return;
     }
 
     fn enter(&mut self, step: Step, input: String) {
         self.step = step;
         self.input = input;
         self.message.clear();
-        return;
     }
 
     fn back(&mut self) {
@@ -246,7 +239,6 @@ impl TuiModel {
             Step::Plan | Step::Output | Step::Saved => return,
         };
         self.enter(step, input);
-        return;
     }
 
     fn submit(&mut self) -> Cmd {
@@ -352,13 +344,13 @@ impl TuiModel {
                 return Some(Box::new(move || {
                     let result = store::save(&path, &document)
                         .map_err(|error| format!("Could not save {}: {error}", path.display()));
-                    return Some(Box::new(Saved { path, result }));
+                    Some(Box::new(Saved { path, result }))
                 }));
             }
             Step::Saved => return None,
         };
         self.enter(next, String::new());
-        return None;
+        None
     }
 
     fn submit_controls(&mut self) -> Result<(), CoreError> {
@@ -377,7 +369,7 @@ impl TuiModel {
             }
         }
         self.component = component;
-        return Ok(());
+        Ok(())
     }
 
     fn submit_rules(&mut self) -> Result<(), CoreError> {
@@ -413,7 +405,7 @@ impl TuiModel {
             draft: self.component.clone(),
             ..RuleBatch::default()
         };
-        return Ok(());
+        Ok(())
     }
 
     fn submit_expiry(&mut self) -> Result<Step, CoreError> {
@@ -438,32 +430,31 @@ impl TuiModel {
             std::mem::take(&mut batch.draft),
         ));
         self.reset_rule_selection();
-        return Ok(Step::AnotherComponent);
+        Ok(Step::AnotherComponent)
     }
 
     fn scanner(&self) -> Scanner {
-        return SCANNERS[self.tool];
+        SCANNERS[self.tool]
     }
 
     fn is_zap_step(&self) -> bool {
-        return self.step == Step::Rules && self.scanner() == Scanner::Zap;
+        self.step == Step::Rules && self.scanner() == Scanner::Zap
     }
 
     fn accepts_text(&self) -> bool {
-        return match self.step {
+        match self.step {
             Step::ComponentType | Step::Controls | Step::Tool | Step::RuleControl | Step::Saved => {
                 false
             }
             Step::Rules => !self.is_zap_step() || self.zap_manual,
             _ => true,
-        };
+        }
     }
 
     fn append_text(&mut self, text: &str) {
         self.clear_completions();
         self.input
             .extend(text.chars().filter(|character| !character.is_control()));
-        return;
     }
 
     fn handle_key(&mut self, key: &Key) -> Cmd {
@@ -523,7 +514,7 @@ impl TuiModel {
             }
             _ => {}
         }
-        return None;
+        None
     }
 
     fn move_cursor(&mut self, down: bool) {
@@ -545,16 +536,15 @@ impl TuiModel {
                 (*cursor + count - 1) % count
             };
         }
-        return;
     }
 }
 
 impl Model for TuiModel {
     fn init(&self) -> Cmd {
-        return batch(vec![
+        batch(vec![
             self.initial_path.clone().and_then(Self::load),
             check_resize(),
-        ]);
+        ])
     }
 
     fn update(&mut self, message: &dyn Msg) -> Cmd {
@@ -647,11 +637,11 @@ impl Model for TuiModel {
                 self.control_selection.toggle(&self.controls[index]);
             }
         }
-        return None;
+        None
     }
 
     fn view(&self) -> View {
-        return self.render();
+        self.render()
     }
 }
 
@@ -659,7 +649,7 @@ fn default_value<'a>(value: &'a str, default: &'a str) -> &'a str {
     if value.is_empty() {
         return default;
     }
-    return value;
+    value
 }
 
 pub(super) fn run(path: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
@@ -668,7 +658,7 @@ pub(super) fn run(path: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
     }
 
     Program::new(TuiModel::new(path)).run()?;
-    return Ok(());
+    Ok(())
 }
 
 #[cfg(test)]

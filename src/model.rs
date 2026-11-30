@@ -72,7 +72,7 @@ pub struct MappingsMetadata {
 
 impl MappingsFile {
     pub fn from_plan(plan: &Plan, components: Vec<Component>) -> Self {
-        return Self {
+        Self {
             metadata: Some(MappingsMetadata {
                 system_security_plan_uuid: plan.uuid.clone(),
                 system_security_plan_title: plan.metadata.title.clone(),
@@ -81,7 +81,7 @@ impl MappingsFile {
                 generated_at: Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true),
             }),
             components,
-        };
+        }
     }
 }
 

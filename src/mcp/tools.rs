@@ -67,9 +67,8 @@ define_tools! {
 }
 
 fn parse_arguments<T: DeserializeOwned>(arguments: &Value) -> Result<T, String> {
-    return T::deserialize(arguments).map_err(|error| {
-        return format!("Expected arguments matching the tool input schema: {error}");
-    });
+    T::deserialize(arguments)
+        .map_err(|error| format!("Expected arguments matching the tool input schema: {error}"))
 }
 
 fn read<T>(
@@ -77,7 +76,7 @@ fn read<T>(
     input: T,
     operation: impl FnOnce(&MappingsFile, &T) -> Result<String, Error>,
 ) -> Result<String, Error> {
-    return operation(&store::load(path)?, &input);
+    operation(&store::load(path)?, &input)
 }
 
 fn write<T>(
@@ -85,12 +84,10 @@ fn write<T>(
     input: T,
     operation: impl FnOnce(&mut MappingsFile, &T) -> Result<(), Error>,
 ) -> Result<String, Error> {
-    store::update(path, |document| {
-        return operation(document, &input);
-    })?;
-    return Ok("Saved the mappings file.".into());
+    store::update(path, |document| operation(document, &input))?;
+    Ok("Saved the mappings file.".into())
 }
 
 fn tool_result(text: String, is_error: bool) -> Value {
-    return json!({"content": [{"type": "text", "text": text}], "isError": is_error});
+    json!({"content": [{"type": "text", "text": text}], "isError": is_error})
 }

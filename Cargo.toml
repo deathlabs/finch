@@ -21,7 +21,3 @@ walkdir = "2.5.1"
 
 [dev-dependencies]
 jsonschema = { version = "0.63.2", default-features = false }
-
-[lints.clippy]
-# Finch uses explicit returns.
-needless_return = "allow"

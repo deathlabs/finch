@@ -25,3 +25,19 @@ uv run --locked zensical build --config-file zensical.toml
 ```
 
 The build writes the site to `docs/src/public`.
+
+## Record the Terminal Demos
+
+Install [VHS](https://github.com/charmbracelet/vhs), ttyd, FFmpeg, and Chrome or Chromium. Install curl and jq for the MCP demo.
+
+From the repository root, build Finch and run the tapes.
+
+```bash
+cargo build
+export PATH="$PWD/target/debug:$PATH"
+vhs docs/src/demos/cli/cli.tape
+vhs docs/src/demos/tui/tui.tape
+vhs docs/src/demos/mcp/mcp.tape
+```
+
+VHS writes the GIFs to `docs/src/content/user-guide/assets`.

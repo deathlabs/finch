@@ -19,12 +19,13 @@
 - Update the selection prompts for [controls](docs/src/content/GLOSSARY.md#control), [scanners](docs/src/content/GLOSSARY.md#scanner), and ZAP rules.
 - Add `finch get schema` to print the JSON Schema for a [mappings file](docs/src/content/GLOSSARY.md#mappings-file). The previous and planned Rust release versions are both 0.1.0.
 - Add date-based classification for [mappings](docs/src/content/GLOSSARY.md#mapping). A [mapping](docs/src/content/GLOSSARY.md#mapping) becomes Expired on the day after its [expiry](docs/src/content/GLOSSARY.md#expiry).
-
 - Add `finch delete` for [components](docs/src/content/GLOSSARY.md#component), [controls](docs/src/content/GLOSSARY.md#control), and rule [mappings](docs/src/content/GLOSSARY.md#mapping). Pass `-f` to delete dependent entries. The previous and planned Rust release versions are both 0.1.0.
 - Add `finch get component` to print a [component](docs/src/content/GLOSSARY.md#component), its implemented [controls](docs/src/content/GLOSSARY.md#control), and its rule [mappings](docs/src/content/GLOSSARY.md#mapping) in JSON by default. Use `-o yaml` to print YAML. The previous and planned Rust release versions are both 0.1.0.
 - Add `finch get control` and `finch get rule` to print the stored [control](docs/src/content/GLOSSARY.md#control) ID or rule [mapping](docs/src/content/GLOSSARY.md#mapping). Both support JSON and YAML. The previous and planned Rust release versions are both 0.1.0.
 
 ### Changed
+
+* Use tail expressions for final Rust return values and simplify the MCP log argument check. The previous and planned release versions are both 0.1.0.
 
 * Start the MCP server over Streamable HTTP with `finch start mcp`. The server provides the JSON Schema for a [mappings file](docs/src/content/GLOSSARY.md#mappings-file). The previous and planned Rust release versions are both 0.1.0.
 * Write MCP server logs as JSON to standard error. Record every HTTP request and include the JSON-RPC payload when parsed. Omit tool arguments from the log. The previous and planned Rust release versions are both 0.1.0.

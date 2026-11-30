@@ -14,6 +14,8 @@ This [user](../GLOSSARY.md#user) flow is focused on the [security team](../GLOSS
 finch start tui --ssp ssp.json
 ```
 
+The demo uses a fictional [system security plan](../GLOSSARY.md#system-security-plan) to associate a ZAP rule with an implemented [control](../GLOSSARY.md#control) and export `mappings.yaml`.
+
 ![Finch terminal interface demo](assets/tui.gif)
 
 **Step 4.** The [security team](../GLOSSARY.md#security-team) publishes their [mappings file](../GLOSSARY.md#mappings-file).

@@ -132,28 +132,20 @@ pub fn run() -> ExitCode {
         Command::Add {
             mappings_file,
             entry,
-        } => store::update(&mappings_file, |document| {
-            return match entry {
-                AddEntry::Component(input) => {
-                    ops::create_component(&mut document.components, &input)
-                }
-                AddEntry::Control(input) => ops::map_control(&mut document.components, &input),
-                AddEntry::Rule(input) => ops::map_rule(&mut document.components, &input),
-            };
+        } => store::update(&mappings_file, |document| match entry {
+            AddEntry::Component(input) => ops::create_component(&mut document.components, &input),
+            AddEntry::Control(input) => ops::map_control(&mut document.components, &input),
+            AddEntry::Rule(input) => ops::map_rule(&mut document.components, &input),
         }),
         Command::Delete {
             mappings_file,
             entry,
-        } => store::update(&mappings_file, |document| {
-            return match entry {
-                DeleteEntry::Component(input) => {
-                    ops::delete_component(&mut document.components, &input)
-                }
-                DeleteEntry::Control(input) => {
-                    ops::delete_control(&mut document.components, &input)
-                }
-                DeleteEntry::Rule(input) => ops::delete_rule(&mut document.components, &input),
-            };
+        } => store::update(&mappings_file, |document| match entry {
+            DeleteEntry::Component(input) => {
+                ops::delete_component(&mut document.components, &input)
+            }
+            DeleteEntry::Control(input) => ops::delete_control(&mut document.components, &input),
+            DeleteEntry::Rule(input) => ops::delete_rule(&mut document.components, &input),
         }),
         Command::Start { interface } => {
             match interface {
@@ -177,17 +169,17 @@ pub fn run() -> ExitCode {
         Command::Get {
             entry: GetEntry::Component { input, options },
         } => print_entry(&options, |document| {
-            return ops::get_component(&document.components, &input);
+            ops::get_component(&document.components, &input)
         }),
         Command::Get {
             entry: GetEntry::Control { input, options },
         } => print_entry(&options, |document| {
-            return ops::get_control(&document.components, &input);
+            ops::get_control(&document.components, &input)
         }),
         Command::Get {
             entry: GetEntry::Rule { input, options },
         } => print_entry(&options, |document| {
-            return ops::get_rule(&document.components, &input);
+            ops::get_rule(&document.components, &input)
         }),
         Command::Get {
             entry: GetEntry::Schema,
@@ -196,7 +188,7 @@ pub fn run() -> ExitCode {
                 let mut output: io::StdoutLock<'_> = io::stdout().lock();
                 serde_json::to_writer_pretty(&mut output, &schema::mappings())?;
                 writeln!(output)?;
-                return Ok(());
+                Ok(())
             })();
             if let Err(error) = result {
                 eprintln!("Failed to write the mappings schema: {error}");
@@ -209,7 +201,7 @@ pub fn run() -> ExitCode {
         eprintln!("{error}");
         return ExitCode::FAILURE;
     }
-    return ExitCode::SUCCESS;
+    ExitCode::SUCCESS
 }
 
 fn print_entry<T: Serialize + ?Sized>(
@@ -227,5 +219,5 @@ fn print_entry<T: Serialize + ?Sized>(
         OutputFormat::Yaml => serde_yaml_ng::to_writer(&mut output, entry)?,
     }
     output.flush()?;
-    return Ok(());
+    Ok(())
 }

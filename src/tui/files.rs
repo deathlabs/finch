@@ -31,5 +31,5 @@ pub(super) fn completions(prefix: &str) -> Result<Vec<String>, walkdir::Error> {
             matches.push(path.to_owned());
         }
     }
-    return Ok(matches);
+    Ok(matches)
 }

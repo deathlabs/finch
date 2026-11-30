@@ -35,7 +35,7 @@ pub fn get_component<'a>(
     input: &GetComponent,
 ) -> Result<&'a Component, Error> {
     let index: usize = find_component_index(components, &input.component_name)?;
-    return Ok(&components[index]);
+    Ok(&components[index])
 }
 
 /// Input for getting an implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control).
@@ -72,7 +72,7 @@ pub struct GetRule {
 pub fn get_control<'a>(components: &'a [Component], input: &GetControl) -> Result<&'a str, Error> {
     let control: &str = non_empty(&input.control, "control ID")?;
     let index: usize = find_component_index(components, &input.component_name)?;
-    return find_control(&components[index], control);
+    find_control(&components[index], control)
 }
 
 /// Get a mapping by component, scanner, normalized rule ID, and control.
@@ -84,7 +84,7 @@ pub fn get_rule<'a>(
     let component: &Component = &components[index];
     let (group, rule): (usize, usize) =
         find_rule_indices(component, &input.control, &input.scanner, &input.rule)?;
-    return Ok(&component.rules[group].rules[rule]);
+    Ok(&component.rules[group].rules[rule])
 }
 
 fn find_rule_indices(
@@ -118,13 +118,13 @@ fn find_rule_indices(
             }
         }
     }
-    return matches.ok_or_else(|| {
-        return Error::NotFound(format!(
+    matches.ok_or_else(|| {
+        Error::NotFound(format!(
             "expected an existing {} rule {id:?} citing control {control:?} on {:?}",
             scanner.name(),
             component.title
-        ));
-    });
+        ))
+    })
 }
 
 /// Input for adding a [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
@@ -204,7 +204,7 @@ pub fn create_component(
         controls: Vec::new(),
         rules: Vec::new(),
     });
-    return Ok(());
+    Ok(())
 }
 
 /// Fields to change on an existing component.
@@ -238,9 +238,11 @@ pub fn update_component(
     let mut component: Component = components[index].clone();
     if let Some(name) = &input.new_name {
         let title: &str = non_empty(name, "new component name")?;
-        if components.iter().enumerate().any(|(other, component)| {
-            return other != index && component.title == title;
-        }) {
+        if components
+            .iter()
+            .enumerate()
+            .any(|(other, component)| other != index && component.title == title)
+        {
             return Err(Error::AlreadyExists(format!(
                 "expected a unique component name, but {title:?} already exists"
             )));
@@ -257,7 +259,7 @@ pub fn update_component(
         component.purpose = non_empty(purpose, "purpose")?.to_owned();
     }
     components[index] = component;
-    return Ok(());
+    Ok(())
 }
 
 /// Associate a control ID with an existing component.
@@ -275,7 +277,7 @@ pub fn map_control(components: &mut [Component], input: &MapControl) -> Result<(
         )));
     }
     component.controls.push(control.to_owned());
-    return Ok(());
+    Ok(())
 }
 
 /// Add a rule for a control the component already implements. Within the
@@ -314,13 +316,13 @@ pub fn map_rule(components: &mut [Component], input: &MapRule) -> Result<(), Err
             rules: vec![rule_mapping],
         });
     }
-    return Ok(());
+    Ok(())
 }
 
 impl MapRule {
     fn validated(&self) -> Result<(Scanner, RuleMapping), Error> {
         let scanner: Scanner = Scanner::find(&self.scanner)?;
-        return Ok((
+        Ok((
             scanner,
             RuleMapping {
                 id: scanner.normalize_rule(&self.rule)?,
@@ -330,7 +332,7 @@ impl MapRule {
                     .format("%Y-%m-%d")
                     .to_string(),
             },
-        ));
+        ))
     }
 }
 
@@ -350,7 +352,7 @@ pub fn classify_expiry(rule: &RuleMapping, date: NaiveDate) -> Result<ExpiryStat
     if expiry < date {
         return Ok(ExpiryState::Expired);
     }
-    return Ok(ExpiryState::Valid);
+    Ok(ExpiryState::Valid)
 }
 
 pub fn validate_expiry(expiry: &str) -> Result<NaiveDate, Error> {
@@ -363,7 +365,7 @@ pub fn validate_expiry(expiry: &str) -> Result<NaiveDate, Error> {
     {
         return Err(invalid());
     }
-    return Ok(date);
+    Ok(date)
 }
 
 pub(crate) fn non_empty<'a>(value: &'a str, field: &str) -> Result<&'a str, Error> {
@@ -371,16 +373,16 @@ pub(crate) fn non_empty<'a>(value: &'a str, field: &str) -> Result<&'a str, Erro
     if value.is_empty() {
         return Err(Error::Invalid(format!("expected a non-empty {field}")));
     }
-    return Ok(value);
+    Ok(value)
 }
 
 pub(crate) fn require_control(component: &Component, control: &str) -> Result<(), Error> {
     find_control(component, control)?;
-    return Ok(());
+    Ok(())
 }
 
 fn find_control<'a>(component: &'a Component, control: &str) -> Result<&'a str, Error> {
-    return component
+    component
         .controls
         .iter()
         .map(String::as_str)
@@ -390,7 +392,7 @@ fn find_control<'a>(component: &'a Component, control: &str) -> Result<&'a str, 
                 "expected control {control:?} to be associated with {:?}",
                 component.title
             ))
-        });
+        })
 }
 
 fn find_component<'a>(
@@ -398,7 +400,7 @@ fn find_component<'a>(
     name: &str,
 ) -> Result<&'a mut Component, Error> {
     let index: usize = find_component_index(components, name)?;
-    return Ok(&mut components[index]);
+    Ok(&mut components[index])
 }
 
 fn find_component_index(components: &[Component], name: &str) -> Result<usize, Error> {
@@ -407,15 +409,15 @@ fn find_component_index(components: &[Component], name: &str) -> Result<usize, E
         .iter()
         .enumerate()
         .filter(|(_, component)| component.title == name);
-    let (index, _): (usize, &Component) = matches.next().ok_or_else(|| {
-        return Error::NotFound(format!("expected an existing component named {name:?}"));
-    })?;
+    let (index, _): (usize, &Component) = matches
+        .next()
+        .ok_or_else(|| Error::NotFound(format!("expected an existing component named {name:?}")))?;
     if matches.next().is_some() {
         return Err(Error::Invalid(format!(
             "expected one component named {name:?}, but found multiple"
         )));
     }
-    return Ok(index);
+    Ok(index)
 }
 
 #[cfg(test)]
@@ -423,30 +425,30 @@ mod tests {
     use super::*;
 
     fn component_input() -> CreateComponent {
-        return CreateComponent {
+        CreateComponent {
             component_name: "Gateway".to_owned(),
             component_type: "service".to_owned(),
             description: "Example gateway".to_owned(),
             purpose: "Filter requests".to_owned(),
-        };
+        }
     }
 
     fn control_input() -> MapControl {
-        return MapControl {
+        MapControl {
             component_name: "Gateway".to_owned(),
             control: "sc-7".to_owned(),
-        };
+        }
     }
 
     fn rule_input() -> MapRule {
-        return MapRule {
+        MapRule {
             component_name: "Gateway".to_owned(),
             scanner: "zap".to_owned(),
             rule: "010038".to_owned(),
             control: "sc-7".to_owned(),
             justification: "Example justification".to_owned(),
             expiry: "2028-02-29".to_owned(),
-        };
+        }
     }
 
     #[test]
