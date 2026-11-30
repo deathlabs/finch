@@ -3,8 +3,10 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use super::{
     COMPONENT_TYPES, DEFAULT_DESCRIPTION, DEFAULT_PURPOSE, DEFAULT_SSP_PATH, DEFAULT_TITLE,
-    SECURITY_TOOLS, Selection, Step, TuiModel, ZAP_RULES,
+    Selection, Step, TuiModel,
 };
+
+use crate::catalog::{SCANNERS, Scanner};
 
 const STAGES: &[&str] = &[
     "Load System Security Plan (SSP)",
@@ -39,7 +41,7 @@ impl Screen {
             if character.is_control() {
                 return '�';
             }
-            return character;
+            character
         }) {
             let character_width: usize = character.width().unwrap_or(0);
             if width + character_width > model.width && !line.is_empty() {
@@ -54,7 +56,6 @@ impl Screen {
             width += character_width;
         }
         self.lines.push(paint(&line, style));
-        return;
     }
 
     fn choices(&mut self, model: &TuiModel, choices: &[&str], cursor: usize) {
@@ -62,7 +63,6 @@ impl Screen {
             let prefix: &str = if cursor == index { "> " } else { "  " };
             self.line(model, &format!("{prefix}{choice}"), Style::Plain);
         }
-        return;
     }
 
     fn checklist(&mut self, model: &TuiModel) {
@@ -75,7 +75,12 @@ impl Screen {
                 15,
             )
         } else {
-            (ZAP_RULES.len(), &model.zap_selection, "Rules", 13)
+            (
+                model.scanner().known_rules().len(),
+                &model.zap_selection,
+                "Rules",
+                13,
+            )
         };
         if count == 0 {
             self.line(model, "No controls found in the SSP.", Style::Detail);
@@ -86,7 +91,7 @@ impl Screen {
             let item: &str = if is_controls {
                 &model.controls[index]
             } else {
-                ZAP_RULES[index]
+                model.scanner().known_rules()[index]
             };
             let prefix: &str = if selection.cursor == index && !model.is_zap_manual() {
                 "> "
@@ -112,7 +117,6 @@ impl Screen {
                 Style::Detail,
             );
         }
-        return;
     }
 }
 
@@ -122,17 +126,14 @@ impl TuiModel {
         let mut view: View = View::new(&screen.lines.join("\n"));
         view.alt_screen = true;
         view.mouse_mode = MouseMode::MouseModeCellMotion;
-        return view;
+        view
     }
 
     pub(super) fn control_at_row(&self, row: usize) -> Option<usize> {
-        return self
-            .screen()
+        self.screen()
             .control_rows
             .into_iter()
-            .find_map(|(line, index)| {
-                return (line == row).then_some(index);
-            });
+            .find_map(|(line, index)| (line == row).then_some(index))
     }
 
     fn screen(&self) -> Screen {
@@ -165,7 +166,7 @@ impl TuiModel {
         screen.line(self, &status, Style::Detail);
         screen.line(self, "", Style::Plain);
         screen.line(self, self.help(), Style::Detail);
-        return screen;
+        screen
     }
 
     fn progress(&self, screen: &mut Screen) {
@@ -173,7 +174,12 @@ impl TuiModel {
             Step::Plan => 0,
             Step::Title | Step::ComponentType | Step::Description | Step::Purpose => 1,
             Step::Controls => 2,
-            Step::Tool | Step::Rules | Step::AnotherComponent => 3,
+            Step::Tool
+            | Step::Rules
+            | Step::RuleControl
+            | Step::Justification
+            | Step::Expiry
+            | Step::AnotherComponent => 3,
             Step::Output | Step::Saved => 4,
         };
 
@@ -186,7 +192,7 @@ impl TuiModel {
             .map(|(index, label)| {
                 let marker: &str = if index <= stage { "●" } else { "○" };
                 let label: &str = if index == stage { &active_label } else { label };
-                return format!("{marker} {label}");
+                format!("{marker} {label}")
             })
             .collect();
         if labels.join("  ").width() > self.width {
@@ -208,15 +214,14 @@ impl TuiModel {
                 } else {
                     Style::Detail
                 };
-                return paint(label, style);
+                paint(label, style)
             })
             .collect();
         screen.lines.push(labels.join("  "));
-        return;
     }
 
     fn prompt(&self) -> Option<(String, Style)> {
-        let rules_prompt: String;
+        let rule_prompt: String;
         let (number, title): (usize, &str) = match self.step {
             Step::Plan => (1, "Enter the file path to your SSP."),
             Step::Title => (1, "Enter a component title."),
@@ -227,18 +232,28 @@ impl TuiModel {
             Step::Tool => (1, "Select a scanner."),
             Step::Rules if self.is_zap_step() => (2, "Select one or more ZAP rules."),
             Step::Rules => {
-                rules_prompt = format!(
+                rule_prompt = format!(
                     "Enter rules for {} (comma separated).",
-                    SECURITY_TOOLS[self.tool]
+                    self.scanner().name()
                 );
-                (2, &rules_prompt)
+                (2, &rule_prompt)
             }
-            Step::AnotherComponent => (3, "Add another component (y/N)?"),
+            Step::RuleControl | Step::Justification | Step::Expiry => {
+                let rule: &str = &self.rule_batch.ids[self.rule_batch.index];
+                let (number, action): (usize, &str) = match self.step {
+                    Step::RuleControl => (3, "Select an implemented control for rule"),
+                    Step::Justification => (4, "Enter a justification for rule"),
+                    _ => (5, "Enter an expiry date (YYYY-MM-DD) for rule"),
+                };
+                rule_prompt = format!("{action} {rule}.");
+                (number, &rule_prompt)
+            }
+            Step::AnotherComponent => (6, "Add another component (y/N)?"),
             Step::Output => (1, "Enter the mappings file path."),
             Step::Saved => return None,
         };
         let prefix: String = format!("Step {number}.");
-        return Some((format!("{prefix} {title}"), Style::Step(prefix.len())));
+        Some((format!("{prefix} {title}"), Style::Step(prefix.len())))
     }
 
     fn render_input(&self, screen: &mut Screen) {
@@ -253,7 +268,24 @@ impl TuiModel {
         }
         match self.step {
             Step::ComponentType => screen.choices(self, COMPONENT_TYPES, self.component_type),
-            Step::Tool => screen.choices(self, SECURITY_TOOLS, self.tool),
+            Step::Tool => {
+                let choices: Vec<&str> = SCANNERS.iter().copied().map(Scanner::name).collect();
+                screen.choices(self, &choices, self.tool);
+            }
+            Step::RuleControl => {
+                let selection: Selection = Selection {
+                    cursor: self.rule_batch.control,
+                    ..Selection::default()
+                };
+                let visible: std::ops::Range<usize> =
+                    selection.visible(self.component.controls.len(), self.height, 13);
+                let cursor: usize = selection.cursor - visible.start;
+                let choices: Vec<&str> = self.component.controls[visible]
+                    .iter()
+                    .map(String::as_str)
+                    .collect();
+                screen.choices(self, &choices, cursor);
+            }
             Step::Controls => screen.checklist(self),
             Step::Rules if self.is_zap_step() => {
                 screen.checklist(self);
@@ -279,20 +311,21 @@ impl TuiModel {
                 }
             }
         }
-        return;
     }
 
     fn is_zap_manual(&self) -> bool {
-        return self.is_zap_step() && self.zap_manual;
+        self.is_zap_step() && self.zap_manual
     }
 
     fn help(&self) -> &'static str {
         if self.busy {
             return "ctrl+c: quit";
         }
-        return match self.step {
+        match self.step {
             Step::Plan => "enter: continue | tab: cycle JSON files | ctrl+c: quit",
-            Step::ComponentType => "enter: continue | ↑/↓: select | esc: back | ctrl+c: quit",
+            Step::ComponentType | Step::RuleControl => {
+                "enter: continue | ↑/↓: select | esc: back | ctrl+c: quit"
+            }
             Step::Controls => {
                 "enter: continue | ↑/↓: move | space / click: select | esc: back | ctrl+c: quit"
             }
@@ -308,7 +341,7 @@ impl TuiModel {
             Step::Output => "enter: save | ctrl+c: quit",
             Step::Saved => "ctrl+r: start over | ctrl+c: quit",
             _ => "enter: continue | esc: back | ctrl+c: quit",
-        };
+        }
     }
 }
 
@@ -328,5 +361,5 @@ fn paint(text: &str, style: Style) -> String {
         Style::Error => "1;31",
         Style::Success => "1;32",
     };
-    return format!("\x1b[{code}m{text}\x1b[0m");
+    format!("\x1b[{code}m{text}\x1b[0m")
 }
