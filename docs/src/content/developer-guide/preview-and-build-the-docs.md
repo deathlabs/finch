@@ -28,7 +28,7 @@ The build writes the site to `docs/src/public`.
 
 ## Record the Terminal Demos
 
-Install [VHS](https://github.com/charmbracelet/vhs), ttyd, FFmpeg, and Chrome or Chromium. Install curl and jq for the MCP demo.
+Install [VHS](https://github.com/charmbracelet/vhs), ttyd, FFmpeg, and Chrome or Chromium. Install curl and jq for the [MCP server](../GLOSSARY.md#mcp-server) demo.
 
 From the repository root, build Finch and run the tapes.
 

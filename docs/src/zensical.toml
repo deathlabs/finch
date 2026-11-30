@@ -30,6 +30,8 @@ nav = [
 [project.markdown_extensions.toc]
 permalink = false
 
+[project.markdown_extensions."pymdownx.superfences"]
+
 [project.theme]
 variant = "modern"
 features = ["navigation.indexes"]
