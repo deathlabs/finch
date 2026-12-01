@@ -4,6 +4,7 @@ repo_url = "https://github.com/deathlabs/finch"
 docs_dir = "content"
 site_dir = "public"
 use_directory_urls = true
+extra_css = ["stylesheets/kaiju.css"]
 nav = [
   { Home = "index.md" },
   { "User Guide" = [
@@ -13,19 +14,20 @@ nav = [
     { "Proposing a Component" = "user-guide/proposing-a-component.md" },
     { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },
     { "Proposing a New Rule-to-Component Mapping" = "user-guide/proposing-a-new-rule-to-component-mapping.md" },
-    { "Viewing Entries" = "user-guide/viewing-entries.md" },
-    { "Deleting Entries" = "user-guide/deleting-entries.md" },
+    { "Viewing and Deleting Entries in a Mappings File" = "user-guide/viewing-and-deleting-mappings-file-entries.md" },
     { "Mappings File Schema" = "user-guide/mappings-file-schema.md" },
     { "Generating a New Suppression" = "user-guide/generating-a-new-suppression.md" },
   ] },
   { "Developer Guide" = [
     "developer-guide/index.md",
-    { "Getting Started" = "developer-guide/getting-started.md" },
     { "Update the JSON Schema" = "developer-guide/update-the-json-schema.md" },
     { "Preview and Build the Docs" = "developer-guide/preview-and-build-the-docs.md" },
   ] },
   { Glossary = "GLOSSARY.md" },
 ]
+
+[project.plugins.redirects.redirect_maps]
+"developer-guide/getting-started.md" = "developer-guide/index.md"
 
 [project.markdown_extensions.toc]
 permalink = false
@@ -38,17 +40,23 @@ features = ["navigation.indexes"]
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun-moon"
 toggle.name = "Switch to light mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"

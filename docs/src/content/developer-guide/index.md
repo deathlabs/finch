@@ -1,9 +1,11 @@
-# Developer Guide
+# Getting Started
 
-## Overview
+## Build and Test Finch
 
-Build and test Finch locally, regenerate its JSON Schema, and preview changes to the documentation.
+Install Rust and Cargo with support for the Rust 2024 edition. Run these commands from the repository root.
 
-* [Getting Started](getting-started.md)
-* [Update the JSON Schema](update-the-json-schema.md)
-* [Preview and Build the Docs](preview-and-build-the-docs.md)
+```bash
+cargo build --locked
+cargo test --locked
+cargo fmt --check
+```

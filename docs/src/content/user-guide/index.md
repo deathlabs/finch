@@ -1,15 +1,10 @@
 # User Guide
 
-## Overview
+If you build apps or help keep them secure, this guide is for you.
+Finch helps you keep track of the safeguards already in place for issues that turn up in a scan.
 
-Finch gives [scanners](../GLOSSARY.md#scanner) the [context](../GLOSSARY.md#context) they need about your [hosting platform's](../GLOSSARY.md#hosting-platform) security [controls](../GLOSSARY.md#control) to identify and ignore false positives.
+The guide shows you how to create a [mappings file](../GLOSSARY.md#mappings-file) to record which safeguards address which issues.
+You’ll also learn how to suggest changes and how to find or remove entries as your platform changes.
 
-* [Getting Started](getting-started.md)
-* [Creating a Mappings File](creating-a-mappings-file.md)
-* [Proposing a Component](proposing-a-component.md)
-* [Proposing a New Control-to-Component Mapping](proposing-a-new-control-to-component-mapping.md)
-* [Proposing a New Rule-to-Component Mapping](proposing-a-new-rule-to-component-mapping.md)
-* [Viewing Entries](viewing-entries.md)
-* [Deleting Entries](deleting-entries.md)
-* [Mappings File Schema](mappings-file-schema.md)
-* [Generating a New Suppression](generating-a-new-suppression.md)
+[Getting Started](getting-started.md) walks you through installing Finch.
+If you run into an unfamiliar term along the way, the [Glossary](../GLOSSARY.md) explains what it means and how Finch uses it.
