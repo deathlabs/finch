@@ -2,7 +2,7 @@
 
 ## Component
 
-An OSCAL-based representation of a [hosting platform](#hosting-platform) element and the implemented [controls](#control) it supports, as documented in the hosting platform’s [system security plan](#system-security-plan). For example, a Web Application Firewall is a [component](#component) that can support implemented controls from the System and Communications Protection (SC) family. 
+An OSCAL-based representation of a [hosting platform](#hosting-platform) element and the implemented [controls](#control) it supports, as documented in the hosting platform’s [system security plan](#system-security-plan). For example, a Web Application Firewall is a [component](#component) that can support implemented controls from the System and Communications Protection (SC) family.
 
 ## Context
 
