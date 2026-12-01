@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide explains how to install Finch from the repository. The build requires Rust and Cargo.
+This guide explains how to install Finch from the repository.
 
 ## Installation
 
