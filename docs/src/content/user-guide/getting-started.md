@@ -1,10 +1,14 @@
 # Getting Started
 
-## Install Finch
+The instructions below explain how to install Finch. 
 
-**Step 1.** Install Rust and Cargo.
+## Installation
 
-**Step 2.** From the root of the Finch repository, run the command below.
+**Step 1.** Install Rust
+
+**Step 2.** Install Cargo.
+
+**Step 3.** From the root of the Finch repository, run the command below.
 
 ```bash
 make build
