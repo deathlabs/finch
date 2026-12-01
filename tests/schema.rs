@@ -20,8 +20,8 @@ fn committed_schema_matches_cli_output() {
     );
     assert_eq!(
         std::str::from_utf8(&output.stdout).unwrap(),
-        include_str!("../schema/mappings.schema.json"),
-        "Update the committed schema with: cargo run --quiet -- get schema > schema/mappings.schema.json"
+        include_str!("../mappings.schema.json"),
+        "Update the committed schema with: make schema"
     );
 }
 
@@ -78,7 +78,7 @@ fn checked_in_yaml_conforms_to_json_schema() {
             }),
     );
     let schema: Value =
-        serde_json::from_str(include_str!("../schema/mappings.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../mappings.schema.json")).unwrap();
     let validator: jsonschema::Validator = jsonschema::validator_for(&schema).unwrap();
     for path in paths {
         let yaml: String = fs::read_to_string(&path).unwrap();

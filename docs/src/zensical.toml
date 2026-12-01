@@ -20,6 +20,7 @@ nav = [
   { "Developer Guide" = [
     "developer-guide/index.md",
     { "Getting Started" = "developer-guide/getting-started.md" },
+    { "Mappings File Schema" = "developer-guide/mappings-file-schema.md" },
     { "Proposing a Mappings File Schema Change" = "developer-guide/proposing-a-mappings-file-schema-change.md" },
     { "Proposing a Change to the Docs" = "developer-guide/proposing-a-change-to-the-docs.md" },
   ] },
@@ -27,10 +28,9 @@ nav = [
 ]
 
 [project.plugins.redirects.redirect_maps]
-"developer-guide/mappings-file-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
 "developer-guide/preview-and-build-the-docs.md" = "developer-guide/proposing-a-change-to-the-docs.md"
 "developer-guide/update-the-json-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
-"user-guide/mappings-file-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
+"user-guide/mappings-file-schema.md" = "developer-guide/mappings-file-schema.md"
 "user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-and-editing-a-mappings-file.md"
 
 [project.markdown_extensions.toc]

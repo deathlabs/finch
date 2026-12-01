@@ -12,4 +12,4 @@ uv run --locked zensical build
 
 # Serve the docs.
 exec uv run --locked zensical serve \
-	--dev-addr "${DEV_ADDR:-192.168.27.169:8001}"
+	--dev-addr "${DEV_ADDR:-localhost:8001}"
