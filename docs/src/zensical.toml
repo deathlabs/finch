@@ -14,12 +14,12 @@ nav = [
     { "Proposing a Component" = "user-guide/proposing-a-component.md" },
     { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },
     { "Proposing a New Rule-to-Component Mapping" = "user-guide/proposing-a-new-rule-to-component-mapping.md" },
-    { "Viewing and Deleting Entries in a Mappings File" = "user-guide/viewing-and-deleting-mappings-file-entries.md" },
-    { "Mappings File Schema" = "user-guide/mappings-file-schema.md" },
     { "Generating a New Suppression" = "user-guide/generating-a-new-suppression.md" },
+    { "Viewing and Editing a Mappings File" = "user-guide/viewing-and-editing-a-mappings-file.md" },
   ] },
   { "Developer Guide" = [
     "developer-guide/index.md",
+    { "Mappings File Schema" = "developer-guide/mappings-file-schema.md" },
     { "Update the JSON Schema" = "developer-guide/update-the-json-schema.md" },
     { "Preview and Build the Docs" = "developer-guide/preview-and-build-the-docs.md" },
   ] },
@@ -28,6 +28,8 @@ nav = [
 
 [project.plugins.redirects.redirect_maps]
 "developer-guide/getting-started.md" = "developer-guide/index.md"
+"user-guide/mappings-file-schema.md" = "developer-guide/mappings-file-schema.md"
+"user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-and-editing-a-mappings-file.md"
 
 [project.markdown_extensions.toc]
 permalink = false

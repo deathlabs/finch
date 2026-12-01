@@ -112,10 +112,6 @@ A circumstance or event that can harm a hosting platform, the apps deployed on i
 
 Terminal User Interface. An interactive, text-based interface that runs in a terminal.
 
-## User
-
-Anyone who uses Finch (e.g., a tenant or security team).
-
 ## Vulnerability
 
 A weakness, such as a design flaw, misconfiguration, or exposure, that a threat can exploit to cause harm to a hosting platform, its apps, or their data. A scanner can report a finding that identifies a vulnerability.
