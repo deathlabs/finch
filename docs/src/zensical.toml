@@ -1,0 +1,66 @@
+[project]
+site_name = "Finch"
+repo_url = "https://github.com/deathlabs/finch"
+docs_dir = "content"
+site_dir = "public"
+use_directory_urls = true
+extra_css = ["stylesheets/kaiju.css"]
+nav = [
+  { Home = "index.md" },
+  { "User Guide" = [
+    "user-guide/index.md",
+    { "Getting Started" = "user-guide/getting-started.md" },
+    { "Creating a Mappings File" = "user-guide/creating-a-mappings-file.md" },
+    { "Proposing a Component" = "user-guide/proposing-a-component.md" },
+    { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },
+    { "Proposing a New Rule-to-Component Mapping" = "user-guide/proposing-a-new-rule-to-component-mapping.md" },
+    { "Viewing and Editing a Mappings File" = "user-guide/viewing-and-editing-a-mappings-file.md" },
+    { "Generating a New Suppression" = "user-guide/generating-a-new-suppression.md" },
+  ] },
+  { "Developer Guide" = [
+    "developer-guide/index.md",
+    { "Getting Started" = "developer-guide/getting-started.md" },
+    { "Proposing a Mappings File Schema Change" = "developer-guide/proposing-a-mappings-file-schema-change.md" },
+    { "Proposing a Change to the Docs" = "developer-guide/proposing-a-change-to-the-docs.md" },
+  ] },
+  { Glossary = "GLOSSARY.md" },
+]
+
+[project.plugins.redirects.redirect_maps]
+"developer-guide/mappings-file-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
+"developer-guide/preview-and-build-the-docs.md" = "developer-guide/proposing-a-change-to-the-docs.md"
+"developer-guide/update-the-json-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
+"user-guide/mappings-file-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
+"user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-and-editing-a-mappings-file.md"
+
+[project.markdown_extensions.toc]
+permalink = false
+
+[project.markdown_extensions."pymdownx.superfences"]
+
+[project.theme]
+variant = "modern"
+features = ["navigation.indexes"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"

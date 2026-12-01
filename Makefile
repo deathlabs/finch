@@ -6,17 +6,15 @@
 SBOM_FILE ?= sbom.json
 SCAN_FILE ?= scan.json
 GRYPE_FAILURE_THRESHOLD ?= high
-VEX_FILE ?=
 
 # ---------------------------------------------------------
-# Build the artifact.
+# Build and install Finch.
 # ---------------------------------------------------------
 
 .PHONY: build
 .SILENT: build
-
-build: 
-	go install -ldflags="-s -w" . 
+build:
+	cargo install --path .
 
 # ---------------------------------------------------------
 # Update dependencies.
@@ -25,8 +23,17 @@ build:
 .PHONY: update
 .SILENT: update
 update:
-	go get -u ./...
-	go mod tidy
+	cargo update
+
+# ---------------------------------------------------------
+# Check Rust formatting and run Clippy.
+# ---------------------------------------------------------
+
+.PHONY: lint
+.SILENT: lint
+lint:
+	cargo +stable fmt --check
+	cargo +stable clippy --locked --all-targets -- -D warnings
 
 # ---------------------------------------------------------
 # Generate an SBOM for the artifact.
@@ -44,8 +51,16 @@ sbom:
 .PHONY: scan
 .SILENT: scan
 scan: sbom
-	if [ -n "$(VEX_FILE)" ]; then \
-		grype "sbom:$(SBOM_FILE)" --vex "$(VEX_FILE)" --fail-on "$(GRYPE_FAILURE_THRESHOLD)" -o table -o "cyclonedx-json=$(SCAN_FILE)"; \
-	else \
-		grype "sbom:$(SBOM_FILE)" --fail-on "$(GRYPE_FAILURE_THRESHOLD)" -o table -o "cyclonedx-json=$(SCAN_FILE)"; \
-	fi
+	grype "sbom:$(SBOM_FILE)" \
+		--fail-on "$(GRYPE_FAILURE_THRESHOLD)" \
+		-o table \
+		-o "cyclonedx-json=$(SCAN_FILE)"
+
+# ---------------------------------------------------------
+# Serve the docs locally.
+# ---------------------------------------------------------
+
+.PHONY: docs
+.SILENT: docs
+docs:
+	./scripts/docs.sh
