@@ -10,6 +10,7 @@ nav = [
   { "User Guide" = [
     "user-guide/index.md",
     { "Getting Started" = "user-guide/getting-started.md" },
+    { "Generating an SSP" = "user-guide/generating-an-ssp.md" },
     { "Creating a Mappings File" = "user-guide/creating-a-mappings-file.md" },
     { "Proposing a Component" = "user-guide/proposing-a-component.md" },
     { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },

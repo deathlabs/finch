@@ -1,4 +1,4 @@
-# Run from the repository root with Grype and the Finch generator from ab7c681 on PATH.
+# Run from the repository root with Grype and the Rust Finch binary on PATH.
 # The fixtures are fictional. The local Grype database must contain GHSA-jfh8-c2jp-5v3q.
 Output docs/src/content/user-guide/assets/generate.gif
 
@@ -11,7 +11,7 @@ Set TypingSpeed 28ms
 Set Framerate 15
 
 Hide
-Type@1ms `demo_dir=$(mktemp -d); trap 'rm -rf -- "$demo_dir"' EXIT; cp docs/src/demos/generate/go-mappings.yaml "$demo_dir/mappings.yaml"; cp docs/src/demos/generate/log4j.cdx.json "$demo_dir/log4j-sbom.json"; cd "$demo_dir"; export PS1='$ '; clear`
+Type@1ms `demo_dir=$(mktemp -d); trap 'rm -rf -- "$demo_dir"' EXIT; cp docs/src/demos/generate/mappings.yaml "$demo_dir/mappings.yaml"; cp docs/src/demos/generate/log4j.cdx.json "$demo_dir/log4j-sbom.json"; cd "$demo_dir"; export PS1='$ '; clear`
 Enter
 Type@1ms `export GRYPE_CHECK_FOR_APP_UPDATE=false GRYPE_DB_AUTO_UPDATE=false GRYPE_DB_VALIDATE_AGE=false GRYPE_DB_VALIDATE_BY_HASH_ON_START=false; SCAN_TARGET=sbom:log4j-sbom.json`
 Enter
@@ -27,7 +27,7 @@ Wait+Line@30s /^\$\s*$/
 Sleep 4s
 Type `finch generate \`
 Enter
-Type `  --mappings mappings.yaml \`
+Type `  --mappings-file mappings.yaml \`
 Enter
 Type `  --tool grype \`
 Enter

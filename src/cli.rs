@@ -1,18 +1,18 @@
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use chrono::Utc;
 use clap::{Args, Parser, Subcommand, ValueEnum};
-
-use crate::error::Error;
 use serde::Serialize;
 
+use crate::error::Error;
 use crate::model::MappingsFile;
 use crate::ops::{
     self, CreateComponent, DeleteComponent, DeleteControl, DeleteRule, GetComponent, GetControl,
     GetRule, MapControl, MapRule,
 };
-use crate::{mcp, schema, store, tui};
+use crate::{mcp, schema, ssp, store, suppressions, tui};
 
 #[derive(Parser)]
 #[command(about = "Shape what your scanners can see.", version)]
@@ -47,6 +47,60 @@ enum Command {
         #[command(subcommand)]
         entry: DeleteEntry,
     },
+    #[command(
+        about = "Generate a draft SSP or scanner suppression files.",
+        args_conflicts_with_subcommands = true,
+        subcommand_negates_reqs = true
+    )]
+    Generate {
+        #[command(subcommand)]
+        artifact: Option<GenerateArtifact>,
+        #[command(flatten)]
+        suppression: Option<SuppressionOptions>,
+    },
+}
+
+#[derive(Subcommand)]
+enum GenerateArtifact {
+    /// Generate scanner suppression files from a mappings file.
+    Suppression(SuppressionOptions),
+    /// Generate a draft OSCAL System Security Plan.
+    Ssp {
+        #[arg(long, help = "Name of the system")]
+        system_name: String,
+        #[arg(long, help = "Description of the system")]
+        description: String,
+        #[arg(
+            long,
+            value_name = "URI",
+            help = "Profile URI reference, relative to the output SSP if local"
+        )]
+        profile: String,
+        #[arg(
+            long = "control",
+            value_name = "ID",
+            required = true,
+            help = "Control ID from the profile (repeatable)"
+        )]
+        controls: Vec<String>,
+        #[arg(long, value_name = "PATH", help = "Path for the new SSP JSON file")]
+        output: PathBuf,
+    },
+}
+
+#[derive(Args)]
+struct SuppressionOptions {
+    #[arg(long, value_name = "PATH", help = "Path to the mappings file")]
+    mappings_file: PathBuf,
+    #[arg(long, default_value = "zap", help = "Scanner to use (zap or grype)")]
+    tool: String,
+    #[arg(
+        long,
+        value_name = "PATH",
+        default_value = "finch-out",
+        help = "Directory for the generated files"
+    )]
+    output_dir: PathBuf,
 }
 
 #[derive(Subcommand)]
@@ -147,6 +201,28 @@ pub fn run() -> ExitCode {
             DeleteEntry::Control(input) => ops::delete_control(&mut document.components, &input),
             DeleteEntry::Rule(input) => ops::delete_rule(&mut document.components, &input),
         }),
+        Command::Generate {
+            artifact:
+                Some(GenerateArtifact::Ssp {
+                    system_name,
+                    description,
+                    profile,
+                    controls,
+                    output,
+                }),
+            ..
+        } => ssp::generate(&system_name, &description, &profile, &controls, &output),
+        Command::Generate {
+            artifact: Some(GenerateArtifact::Suppression(options)),
+            ..
+        }
+        | Command::Generate {
+            artifact: None,
+            suppression: Some(options),
+        } => generate_suppressions(&options.mappings_file, &options.tool, &options.output_dir),
+        Command::Generate { .. } => Err(Error::Invalid(
+            "expected a generate subcommand or --mappings-file".to_owned(),
+        )),
         Command::Start { interface } => {
             match interface {
                 StartInterface::Tui { ssp } => {
@@ -202,6 +278,22 @@ pub fn run() -> ExitCode {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+fn generate_suppressions(mappings_file: &Path, tool: &str, output_dir: &Path) -> Result<(), Error> {
+    let summary: suppressions::Summary =
+        suppressions::generate(mappings_file, tool, output_dir, Utc::now().date_naive())?;
+    let mut output: io::StdoutLock<'_> = io::stdout().lock();
+    writeln!(
+        output,
+        "wrote {} files to {} ({} {} rules suppressed)",
+        summary.file_count,
+        output_dir.display(),
+        summary.rule_count,
+        summary.scanner.name().to_ascii_uppercase()
+    )?;
+    output.flush()?;
+    Ok(())
 }
 
 fn print_entry<T: Serialize + ?Sized>(

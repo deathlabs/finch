@@ -1,6 +1,7 @@
 # Creating a Mappings File
 
 This guide explains how [security teams](../GLOSSARY.md#security-team) can use Finch to create a [mappings file](../GLOSSARY.md#mappings-file). It assumes they already have a [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan).
+To try this workflow with an example, [generate a draft SSP](generating-an-ssp.md).
 
 **Step 1.** The security team identifies the [environment](../GLOSSARY.md#environment) (e.g., development, test, or production) that the mappings file will cover.
 

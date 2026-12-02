@@ -30,7 +30,10 @@ pub fn update(
     })
 }
 
-fn with_lock(path: &Path, operation: impl FnOnce(&Path) -> Result<(), Error>) -> Result<(), Error> {
+pub(crate) fn with_lock(
+    path: &Path,
+    operation: impl FnOnce(&Path) -> Result<(), Error>,
+) -> Result<(), Error> {
     let path: PathBuf = match path.canonicalize() {
         Ok(path) => path,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {

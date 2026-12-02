@@ -1,11 +1,22 @@
 # Changelog
 
+## 0.1.2
+
+### Added
+
+* Added `finch generate ssp` in 0.1.2. The command creates a draft OSCAL [system security plan](docs/src/content/GLOSSARY.md#system-security-plan) from the system details, profile, and [control](docs/src/content/GLOSSARY.md#control) IDs supplied by the caller. Finch 0.1.1 could read existing plans.
+* Added `finch generate suppression` in 0.1.2 for Grype and ZAP [suppressions](docs/src/content/GLOSSARY.md#suppression).
+
+### Fixed
+
+* Restored `finch generate --mappings-file` in 0.1.2. Finch 0.1.1 could not generate Grype or ZAP suppressions.
+
 ## [0.1.1]
 
 ### Changed
 
 * Replaced the canonical `RuleMapping` model from version 0.1.0 with `RuleToComponentMapping` in version 0.1.1. The deprecated name remains as a compatibility alias.
-* Standardized rule-to-component mapping terminology throughout Finch interfaces, schemas, and documentation.
+* Standardized rule-to-component [mapping](docs/src/content/GLOSSARY.md#mapping) terminology throughout Finch interfaces, schemas, and documentation.
 
 ## [0.1.0] - 2026-12-01
 ### Added

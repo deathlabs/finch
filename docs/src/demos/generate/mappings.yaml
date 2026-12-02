@@ -19,10 +19,6 @@ components:
             expiry: "2027-11-25"
       - tool: Grype
         rules:
-          - id: "CVE-2021-44228"
-            control: sc-7
-            justification: Example entry. Verify how the implemented control addresses this rule before use.
-            expiry: "2027-11-25"
           - id: "GHSA-jfh8-c2jp-5v3q"
             control: sc-7
             justification: Example entry. Verify how the implemented control addresses this rule before use.

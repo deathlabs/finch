@@ -10,10 +10,14 @@ Set `MAPPINGS_FILE` to the path to the downloaded [mappings file](../GLOSSARY.md
 
 ```bash
 finch generate \
-  --mappings "$MAPPINGS_FILE" \
+  --mappings-file "$MAPPINGS_FILE" \
   --tool grype \
   --output-dir "$OUTPUT_DIR"
 ```
+
+Finch checks the current date in UTC.
+It generates suppressions only for [mappings](../GLOSSARY.md#mapping) whose [expiry](../GLOSSARY.md#expiry) is that date or later.
+The `grype-suppression-report.json` file lists the [components](../GLOSSARY.md#component) and [controls](../GLOSSARY.md#control) that support each suppression.
 
 **Step 3.** They run Grype with the generated `grype-ignore.yaml` configuration.
 Set `SCAN_TARGET` to the input to scan (e.g., `sbom:path/to/sbom.json`).

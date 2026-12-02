@@ -6,6 +6,7 @@ pub mod ops;
 pub mod schema;
 pub mod ssp;
 pub mod store;
+pub mod suppressions;
 
 mod mcp;
 mod tui;

@@ -1,0 +1,83 @@
+{
+  "system-security-plan": {
+    "control-implementation": {
+      "description": "Draft control implementation.",
+      "implemented-requirements": [
+        {
+          "by-components": [
+            {
+              "component-uuid": "7a680e8d-f506-49f2-8c7d-66e7731980cf",
+              "description": "Implementation details are to be supplied.",
+              "uuid": "b26103f8-9658-44a7-8e6d-1fdcb60c37eb"
+            }
+          ],
+          "control-id": "ac-2",
+          "uuid": "4c48b791-5c8e-422d-9de8-10d4109dd0aa"
+        },
+        {
+          "by-components": [
+            {
+              "component-uuid": "7a680e8d-f506-49f2-8c7d-66e7731980cf",
+              "description": "Implementation details are to be supplied.",
+              "uuid": "eff72da5-72d6-4966-b083-2e749bfe77ad"
+            }
+          ],
+          "control-id": "sc-7",
+          "uuid": "f852c557-f974-4da7-ad0e-e18ca74a163d"
+        }
+      ]
+    },
+    "import-profile": {
+      "href": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json"
+    },
+    "metadata": {
+      "last-modified": "2026-12-02T20:55:59.347Z",
+      "oscal-version": "1.1.3",
+      "title": "Maycomb Library SSP",
+      "version": "0.1.0"
+    },
+    "system-characteristics": {
+      "authorization-boundary": {
+        "description": "Define the system boundary before using this plan."
+      },
+      "description": "Hosts the library catalog and patron portal.",
+      "status": {
+        "state": "under-development"
+      },
+      "system-ids": [
+        {
+          "id": "1a59d08f-9d47-4bb4-90ed-05d54c60abf5"
+        }
+      ],
+      "system-information": {
+        "information-types": [
+          {
+            "description": "Identify the information types before using this plan.",
+            "title": "Example system information"
+          }
+        ]
+      },
+      "system-name": "Maycomb Library"
+    },
+    "system-implementation": {
+      "components": [
+        {
+          "description": "Hosts the library catalog and patron portal.",
+          "status": {
+            "state": "under-development"
+          },
+          "title": "Maycomb Library",
+          "type": "this-system",
+          "uuid": "7a680e8d-f506-49f2-8c7d-66e7731980cf"
+        }
+      ],
+      "users": [
+        {
+          "title": "Example user",
+          "uuid": "74393671-547d-487d-8ca9-b930a88f75e8"
+        }
+      ]
+    },
+    "uuid": "e0575823-5d68-451f-99ac-7d2ff0a5053b"
+  }
+}
