@@ -1,6 +1,6 @@
 # Proposing a New Rule-to-Component Mapping
 
-This guide explains how [tenants](../GLOSSARY.md#tenant) or [security teams](../GLOSSARY.md#security-team) can use Finch to propose a rule [mapping](../GLOSSARY.md#mapping) for review.
+This guide explains how [tenants](../GLOSSARY.md#tenant) or [security teams](../GLOSSARY.md#security-team) can use Finch to propose a rule-to-component [mapping](../GLOSSARY.md#mapping) for review.
 It assumes the security team has published the [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan) and a [mappings file](../GLOSSARY.md#mappings-file) for the target [environment](../GLOSSARY.md#environment) (e.g., development, test, or production).
 The [component](../GLOSSARY.md#component) must already be in the file.
 

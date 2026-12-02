@@ -134,8 +134,9 @@ fn cli_adds_and_gets_entries() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let rule: finch::model::RuleMapping = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(rule, component.rules[0].rules[0]);
+    let rule_to_component_mapping: finch::model::RuleToComponentMapping =
+        serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(rule_to_component_mapping, component.rules[0].rules[0]);
 
     let args: Vec<&str> = [lookup, &["-o", "yaml"]].concat();
     let output: Output = get("rule", "Gateway", &args);
@@ -144,8 +145,9 @@ fn cli_adds_and_gets_entries() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let reported: finch::model::RuleMapping = serde_yaml_ng::from_slice(&output.stdout).unwrap();
-    assert_eq!(reported, rule);
+    let reported: finch::model::RuleToComponentMapping =
+        serde_yaml_ng::from_slice(&output.stdout).unwrap();
+    assert_eq!(reported, rule_to_component_mapping);
 
     for (entry, args) in [
         ("control", &["--control", "missing"][..]),
@@ -172,12 +174,13 @@ fn cli_adds_and_gets_entries() {
 fn cli_delete_checks_dependencies_and_force_limits_the_cascade() {
     let directory: tempfile::TempDir = tempfile::tempdir().unwrap();
     let path: &Path = &directory.path().join("delete.yaml");
-    let rule: finch::model::RuleMapping = finch::model::RuleMapping {
-        id: "10038".to_owned(),
-        control: "sc-7".to_owned(),
-        justification: "Example".to_owned(),
-        expiry: "2028-02-29".to_owned(),
-    };
+    let rule_to_component_mapping: finch::model::RuleToComponentMapping =
+        finch::model::RuleToComponentMapping {
+            id: "10038".to_owned(),
+            control: "sc-7".to_owned(),
+            justification: "Example".to_owned(),
+            expiry: "2028-02-29".to_owned(),
+        };
     let document: MappingsFile = MappingsFile {
         components: vec![
             Component {
@@ -186,14 +189,14 @@ fn cli_delete_checks_dependencies_and_force_limits_the_cascade() {
                 rules: vec![finch::model::ScannerRules {
                     tool: "ZAP".to_owned(),
                     rules: vec![
-                        rule.clone(),
-                        finch::model::RuleMapping {
+                        rule_to_component_mapping.clone(),
+                        finch::model::RuleToComponentMapping {
                             control: "si-10".to_owned(),
-                            ..rule.clone()
+                            ..rule_to_component_mapping.clone()
                         },
-                        finch::model::RuleMapping {
+                        finch::model::RuleToComponentMapping {
                             id: "10020".to_owned(),
-                            ..rule
+                            ..rule_to_component_mapping
                         },
                     ],
                 }],

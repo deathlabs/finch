@@ -34,7 +34,7 @@ An explanation of why an implemented control mitigates the risk associated with 
 
 ## Mapping
 
-A relationship between a scanner rule, a component, and an implemented control. It includes a [justification](#justification) and an [expiry](#expiry).
+A control-to-component mapping associates an implemented [control](#control) with a [component](#component). A rule-to-component mapping associates a [scanner](#scanner) rule with a component whose implemented control mitigates the rule's risk. It identifies the control and includes a [justification](#justification) and an [expiry](#expiry).
 
 ## Mappings file
 

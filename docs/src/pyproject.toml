@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Finch documentation site"
 requires-python = ">=3.11"
 dependencies = [
+  "jsonschema-markdown==2026.11.0",
   "zensical==0.0.68",
 ]
 

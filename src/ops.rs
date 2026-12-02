@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::catalog::Scanner;
 use crate::error::Error;
-use crate::model::{Component, RuleMapping, ScannerRules};
+use crate::model::{Component, RuleToComponentMapping, ScannerRules};
 
 /// Input for getting a [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
 #[derive(Args, Debug, Deserialize, JsonSchema)]
@@ -79,7 +79,7 @@ pub fn get_control<'a>(components: &'a [Component], input: &GetControl) -> Resul
 pub fn get_rule<'a>(
     components: &'a [Component],
     input: &GetRule,
-) -> Result<&'a RuleMapping, Error> {
+) -> Result<&'a RuleToComponentMapping, Error> {
     let index: usize = find_component_index(components, &input.component_name)?;
     let component: &Component = &components[index];
     let (group, rule): (usize, usize) =
@@ -283,23 +283,24 @@ pub fn map_control(components: &mut [Component], input: &MapControl) -> Result<(
 /// Add a rule for a control the component already implements. Within the
 /// component, the scanner, normalized rule ID and control identify a mapping.
 pub fn map_rule(components: &mut [Component], input: &MapRule) -> Result<(), Error> {
-    let (scanner, rule_mapping): (Scanner, RuleMapping) = input.validated()?;
+    let (scanner, rule_to_component_mapping): (Scanner, RuleToComponentMapping) =
+        input.validated()?;
     let component: &mut Component = find_component(components, &input.component_name)?;
-    require_control(component, &rule_mapping.control)?;
+    require_control(component, &rule_to_component_mapping.control)?;
 
     for group in &component.rules {
         if !scanner.name().eq_ignore_ascii_case(&group.tool) {
             continue;
         }
         for existing in &group.rules {
-            if existing.control == rule_mapping.control
-                && scanner.normalize_rule(&existing.id)? == rule_mapping.id
+            if existing.control == rule_to_component_mapping.control
+                && scanner.normalize_rule(&existing.id)? == rule_to_component_mapping.id
             {
                 return Err(Error::AlreadyExists(format!(
                     "expected a new mapping for scanner {:?}, rule {:?}, and control {:?}",
                     scanner.name(),
-                    rule_mapping.id,
-                    rule_mapping.control
+                    rule_to_component_mapping.id,
+                    rule_to_component_mapping.control
                 )));
             }
         }
@@ -309,22 +310,22 @@ pub fn map_rule(components: &mut [Component], input: &MapRule) -> Result<(), Err
         .iter_mut()
         .find(|group| scanner.name().eq_ignore_ascii_case(&group.tool))
     {
-        group.rules.push(rule_mapping);
+        group.rules.push(rule_to_component_mapping);
     } else {
         component.rules.push(ScannerRules {
             tool: scanner.name().to_owned(),
-            rules: vec![rule_mapping],
+            rules: vec![rule_to_component_mapping],
         });
     }
     Ok(())
 }
 
 impl MapRule {
-    fn validated(&self) -> Result<(Scanner, RuleMapping), Error> {
+    fn validated(&self) -> Result<(Scanner, RuleToComponentMapping), Error> {
         let scanner: Scanner = Scanner::find(&self.scanner)?;
         Ok((
             scanner,
-            RuleMapping {
+            RuleToComponentMapping {
                 id: scanner.normalize_rule(&self.rule)?,
                 control: non_empty(&self.control, "control ID")?.to_owned(),
                 justification: non_empty(&self.justification, "justification")?.to_owned(),
@@ -346,9 +347,12 @@ pub enum ExpiryState {
 }
 
 /// Classify a [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) by date for the
-/// [Mapping state machine](STATE_MACHINES.md#mapping).
-pub fn classify_expiry(rule: &RuleMapping, date: NaiveDate) -> Result<ExpiryState, Error> {
-    let expiry: NaiveDate = validate_expiry(&rule.expiry)?;
+/// [Mapping state machine](https://github.com/deathlabs/finch/blob/main/docs/src/content/developer-guide/state-machines.md#mapping).
+pub fn classify_expiry(
+    rule_to_component_mapping: &RuleToComponentMapping,
+    date: NaiveDate,
+) -> Result<ExpiryState, Error> {
+    let expiry: NaiveDate = validate_expiry(&rule_to_component_mapping.expiry)?;
     if expiry < date {
         return Ok(ExpiryState::Expired);
     }
@@ -453,19 +457,23 @@ mod tests {
 
     #[test]
     fn expiry_is_inclusive() {
-        let (_, mut rule): (Scanner, RuleMapping) = rule_input().validated().unwrap();
+        let (_, mut rule_to_component_mapping): (Scanner, RuleToComponentMapping) =
+            rule_input().validated().unwrap();
         for (day, expected) in [(28, ExpiryState::Valid), (29, ExpiryState::Valid)] {
             let date: NaiveDate = NaiveDate::from_ymd_opt(2028, 2, day).unwrap();
-            assert_eq!(classify_expiry(&rule, date).unwrap(), expected);
+            assert_eq!(
+                classify_expiry(&rule_to_component_mapping, date).unwrap(),
+                expected
+            );
         }
         let next_day: NaiveDate = NaiveDate::from_ymd_opt(2028, 3, 1).unwrap();
         assert_eq!(
-            classify_expiry(&rule, next_day).unwrap(),
+            classify_expiry(&rule_to_component_mapping, next_day).unwrap(),
             ExpiryState::Expired
         );
-        rule.expiry = "2027-02-29".to_owned();
+        rule_to_component_mapping.expiry = "2027-02-29".to_owned();
         assert!(matches!(
-            classify_expiry(&rule, next_day),
+            classify_expiry(&rule_to_component_mapping, next_day),
             Err(Error::Invalid(_))
         ));
     }

@@ -20,22 +20,22 @@ pub struct Component {
     pub description: String,
     /// Purpose of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
     pub purpose: String,
-    /// IDs of [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) implemented by the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
+    /// Control-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) represented by IDs of implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control).
     #[serde(rename = "controls_implemented_by_this_component")]
     pub controls: Vec<String>,
-    /// Groups of [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
+    /// Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) grouped by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
     #[serde(rename = "security_rules_mitigated_by_this_component")]
     pub rules: Vec<ScannerRules>,
 }
 
-/// [Mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for rules from one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
+/// Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ScannerRules {
     /// Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
     pub tool: String,
-    /// [Mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for this [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
-    pub rules: Vec<RuleMapping>,
+    /// Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for this [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
+    pub rules: Vec<RuleToComponentMapping>,
 }
 
 /// A [mappings file](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mappings-file) records [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping).
@@ -85,10 +85,10 @@ impl MappingsFile {
     }
 }
 
-/// A [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) relates a [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule, a [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component), and an implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control).
+/// A rule-to-component [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) relates a [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule to the containing [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). It identifies the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) that supports the mapping.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct RuleMapping {
+pub struct RuleToComponentMapping {
     /// ID of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule.
     pub id: String,
     /// ID of the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) that supports this [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping).
@@ -98,6 +98,9 @@ pub struct RuleMapping {
     /// [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. This is the last date on which the [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) is valid.
     pub expiry: String,
 }
+
+#[deprecated(since = "0.1.1", note = "use RuleToComponentMapping")]
+pub use RuleToComponentMapping as RuleMapping;
 
 #[cfg(test)]
 mod tests {
@@ -162,7 +165,7 @@ components:
                 .map(str::trim_start)
                 .collect::<Vec<_>>()
                 .join("\n");
-            let result: Result<RuleMapping, serde_yaml_ng::Error> =
+            let result: Result<RuleToComponentMapping, serde_yaml_ng::Error> =
                 serde_yaml_ng::from_str(&missing);
             assert!(result.unwrap_err().to_string().contains("missing field"));
         }

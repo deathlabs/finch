@@ -20,8 +20,8 @@ fn committed_schema_matches_cli_output() {
     );
     assert_eq!(
         std::str::from_utf8(&output.stdout).unwrap(),
-        include_str!("../schema/mappings.schema.json"),
-        "Update the committed schema with: cargo run --quiet -- get schema > schema/mappings.schema.json"
+        include_str!("../mappings.schema.json"),
+        "Update the committed schema with: make schema"
     );
 }
 
@@ -32,7 +32,7 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
     for name in [
         "Component",
         "ScannerRules",
-        "RuleMapping",
+        "RuleToComponentMapping",
         "MappingsMetadata",
     ] {
         assert_eq!(
@@ -40,7 +40,7 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
             "{name}"
         );
     }
-    let rule: &Value = &schema["$defs"]["RuleMapping"];
+    let rule: &Value = &schema["$defs"]["RuleToComponentMapping"];
     assert_eq!(rule["type"], "object");
     let mut required: Vec<&str> = rule["required"]
         .as_array()
@@ -77,8 +77,7 @@ fn checked_in_yaml_conforms_to_json_schema() {
                     .is_some_and(|extension| extension == "yaml")
             }),
     );
-    let schema: Value =
-        serde_json::from_str(include_str!("../schema/mappings.schema.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../mappings.schema.json")).unwrap();
     let validator: jsonschema::Validator = jsonschema::validator_for(&schema).unwrap();
     for path in paths {
         let yaml: String = fs::read_to_string(&path).unwrap();

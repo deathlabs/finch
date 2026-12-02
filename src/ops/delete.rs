@@ -14,7 +14,10 @@ pub struct DeleteComponent {
     #[arg(long, help = "Name of the component")]
     pub component_name: String,
     /// Delete dependent [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) and [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping).
-    #[arg(short = 'f', help = "Delete dependent controls and rule mappings")]
+    #[arg(
+        short = 'f',
+        help = "Delete dependent controls and rule-to-component mappings"
+    )]
     #[serde(default)]
     pub force: bool,
 }
@@ -30,7 +33,7 @@ pub struct DeleteControl {
     #[arg(long, help = "ID of the implemented control")]
     pub control: String,
     /// Delete dependent [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping).
-    #[arg(short = 'f', help = "Delete dependent rule mappings")]
+    #[arg(short = 'f', help = "Delete dependent rule-to-component mappings")]
     #[serde(default)]
     pub force: bool,
 }
@@ -69,7 +72,7 @@ pub fn delete_component(
     }
     if !input.force && component.rules.iter().any(|group| !group.rules.is_empty()) {
         return Err(Error::HasDependents(format!(
-            "cannot delete component {:?}: rule mappings depend on it",
+            "cannot delete component {:?}: rule-to-component mappings depend on it",
             component.title
         )));
     }

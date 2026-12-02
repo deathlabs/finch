@@ -83,7 +83,7 @@ enum GetEntry {
         #[command(flatten)]
         options: GetOptions,
     },
-    #[command(about = "Print a rule mapping.")]
+    #[command(about = "Print a rule-to-component mapping.")]
     Rule {
         #[command(flatten)]
         input: GetRule,
@@ -122,7 +122,7 @@ enum DeleteEntry {
     Component(DeleteComponent),
     /// Delete a control from a component
     Control(DeleteControl),
-    /// Delete a rule mapping from a component
+    /// Delete a rule-to-component mapping
     Rule(DeleteRule),
 }
 

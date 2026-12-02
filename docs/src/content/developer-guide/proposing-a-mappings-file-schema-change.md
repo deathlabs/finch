@@ -4,21 +4,27 @@ This guide explains how contributors can propose a change to the [mappings file]
 
 **Step 1.** Describe the change and why Finch needs it. Include a small YAML example that conforms to the proposed schema. Explain whether Finch will still be able to read existing files.
 
-**Step 2.** Review the current schema in `schema/mappings.schema.json` before updating the relevant types in `src/model.rs`. Update any validation or commands that depend on the fields you changed.
+**Step 2.** Review the [current schema](mappings-file-schema.md) and `mappings.schema.json`.
 
-**Step 3.** After changing the model types, regenerate the JSON Schema from the repository root. Review the changes in `schema/mappings.schema.json` to check that the field names, types, and required fields match the proposal.
+**Step 3.** Update the relevant types in `src/model.rs`. Update related validation and commands.
+
+**Step 4.** Regenerate the JSON Schema and its Markdown page from the repository root.
 
 ```bash
-cargo run --quiet -- get schema > schema/mappings.schema.json
+make schema
 ```
 
-**Step 4.** Update any affected examples and tests. Cover valid and invalid files under the proposed schema, as well as existing files that should remain compatible.
+Review both generated files. Check that their fields, types, and required fields match the proposal.
 
-**Step 5.** Run the tests and lint checks from the repository root. The schema tests check that the committed schema matches Finch’s output and that the example files conform to it.
+**Step 5.** Update affected examples and tests. Cover valid and invalid files. Include existing files that must remain compatible.
+
+**Step 6.** Run the tests and lint checks from the repository root. The tests compare the JSON Schema with Finch's output.
 
 ```bash
 cargo test --locked
 make lint
 ```
 
-**Step 6.** Update `CHANGELOG.md` for module changes and include the previous and new versions. Open a pull request with the generated schema and the related changes. Explain any edits people need to make to existing files.
+**Step 7.** Update `CHANGELOG.md` for code changes. Include the previous and new versions.
+
+Open a pull request with the generated files and related changes. Explain required edits to existing files.
