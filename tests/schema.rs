@@ -77,8 +77,7 @@ fn checked_in_yaml_conforms_to_json_schema() {
                     .is_some_and(|extension| extension == "yaml")
             }),
     );
-    let schema: Value =
-        serde_json::from_str(include_str!("../mappings.schema.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../mappings.schema.json")).unwrap();
     let validator: jsonschema::Validator = jsonschema::validator_for(&schema).unwrap();
     for path in paths {
         let yaml: String = fs::read_to_string(&path).unwrap();

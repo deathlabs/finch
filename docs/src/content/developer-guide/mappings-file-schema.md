@@ -26,9 +26,9 @@ An OSCAL-based representation of a [hosting platform](https://github.com/deathla
 
 | Property | Type | Required | Possible values | Description |
 | -------- | ---- | -------- | --------------- | ----------- |
-| controls_implemented_by_this_component | `array` | ✅ | string | IDs of [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) implemented by the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
+| controls_implemented_by_this_component | `array` | ✅ | string | Control-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) represented by IDs of implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control). |
 | purpose | `string` | ✅ | string | Purpose of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
-| security_rules_mitigated_by_this_component | `array` | ✅ | [ScannerRules](#scannerrules) | Groups of [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
+| security_rules_mitigated_by_this_component | `array` | ✅ | [ScannerRules](#scannerrules) | Rule-to-control [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) grouped by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
 | title | `string` | ✅ | string | Name of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
 | type | `string` | ✅ | string | Type of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
 | uuid | `string` | ✅ | string | Unique ID for the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
@@ -52,7 +52,7 @@ Details about the source [system security plan](https://github.com/deathlabs/fin
 
 ## RuleMapping
 
-A [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) relates a [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule, a [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component), and an implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control).
+A rule-to-control [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) relates a [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule to an implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) for the containing [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
 
 #### Type: `object`
 
@@ -67,7 +67,7 @@ A [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSA
 
 ## ScannerRules
 
-[Mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for rules from one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
+Rule-to-control [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
 
 #### Type: `object`
 
@@ -75,7 +75,7 @@ A [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSA
 
 | Property | Type | Required | Possible values | Description |
 | -------- | ---- | -------- | --------------- | ----------- |
-| rules | `array` | ✅ | [RuleMapping](#rulemapping) | [Mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for this [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
+| rules | `array` | ✅ | [RuleMapping](#rulemapping) | Rule-to-control [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for this [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
 | tool | `string` | ✅ | string | Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
 
 
