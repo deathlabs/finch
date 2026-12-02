@@ -54,16 +54,16 @@ macro_rules! invoke {
 }
 
 define_tools! {
-    "get_component", "Get a component and its controls and rule mappings.", ops::GetComponent, read, get_component;
+    "get_component", "Get a component and its controls and rule-to-component mappings.", ops::GetComponent, read, get_component;
     "get_control", "Get an implemented control ID.", ops::GetControl, read, get_control;
-    "get_rule", "Get a scanner rule mapping.", ops::GetRule, read, get_rule;
+    "get_rule", "Get a rule-to-component mapping.", ops::GetRule, read, get_rule;
     "add_component", "Add a component with a unique name.", ops::CreateComponent, write, create_component;
     "add_control", "Add an implemented control to a component.", ops::MapControl, write, map_control;
-    "add_rule", "Add a scanner rule mapping for an implemented control.", ops::MapRule, write, map_rule;
+    "add_rule", "Add a rule-to-component mapping that identifies an implemented control.", ops::MapRule, write, map_rule;
     "update_component", "Change a component name, type, description, or purpose.", ops::UpdateComponent, write, update_component;
     "delete_component", "Delete a component. Set force to delete its dependent entries.", ops::DeleteComponent, write, delete_component;
-    "delete_control", "Delete an implemented control. Set force to delete dependent rule mappings.", ops::DeleteControl, write, delete_control;
-    "delete_rule", "Delete a scanner rule mapping.", ops::DeleteRule, write, delete_rule;
+    "delete_control", "Delete an implemented control. Set force to delete dependent rule-to-component mappings.", ops::DeleteControl, write, delete_control;
+    "delete_rule", "Delete a rule-to-component mapping.", ops::DeleteRule, write, delete_rule;
 }
 
 fn parse_arguments<T: DeserializeOwned>(arguments: &Value) -> Result<T, String> {

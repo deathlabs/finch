@@ -32,7 +32,7 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
     for name in [
         "Component",
         "ScannerRules",
-        "RuleMapping",
+        "RuleToComponentMapping",
         "MappingsMetadata",
     ] {
         assert_eq!(
@@ -40,7 +40,7 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
             "{name}"
         );
     }
-    let rule: &Value = &schema["$defs"]["RuleMapping"];
+    let rule: &Value = &schema["$defs"]["RuleToComponentMapping"];
     assert_eq!(rule["type"], "object");
     let mut required: Vec<&str> = rule["required"]
         .as_array()

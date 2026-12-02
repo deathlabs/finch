@@ -1,6 +1,6 @@
 # Viewing and Editing a Mappings File
 
-This guide explains how [tenants](../GLOSSARY.md#tenant) or [security teams](../GLOSSARY.md#security-team) can use Finch to view and edit [components](../GLOSSARY.md#component), [controls](../GLOSSARY.md#control), and rule [mappings](../GLOSSARY.md#mapping).
+This guide explains how [tenants](../GLOSSARY.md#tenant) or [security teams](../GLOSSARY.md#security-team) can use Finch to view and edit [components](../GLOSSARY.md#component), [controls](../GLOSSARY.md#control), and rule-to-component [mappings](../GLOSSARY.md#mapping).
 The examples show when deleting one entry also removes others.
 
 The `finch get` commands print JSON by default.
@@ -13,7 +13,7 @@ If you omit `-f` when Finch requires it, Finch rejects the deletion and lists th
 
 ### View a Component
 
-Print a component with its implemented controls and rule mappings.
+Print a component with its implemented controls and rule-to-component mappings.
 
 ```bash
 finch get component \
@@ -45,8 +45,8 @@ finch get control \
 
 ### Delete a Control
 
-To delete a control with dependent mappings, use `-f`.
-This option also deletes the mappings that cite the control on the specified component.
+To delete a control with dependent rule-to-component mappings, use `-f`.
+This option also deletes the rule-to-component mappings that cite the control on the specified component.
 
 ```bash
 finch delete control \
@@ -55,11 +55,11 @@ finch delete control \
   -f
 ```
 
-## Rule Mappings
+## Rule-to-Component Mappings
 
-### View a Rule Mapping
+### View a Rule-to-Component Mapping
 
-Print the rule mapping for the specified [scanner](../GLOSSARY.md#scanner) and control.
+Print the rule-to-component mapping for the specified [scanner](../GLOSSARY.md#scanner) and control.
 
 ```bash
 finch get rule \
@@ -69,9 +69,9 @@ finch get rule \
   --rule "$RULE_ID"
 ```
 
-### Delete a Rule Mapping
+### Delete a Rule-to-Component Mapping
 
-To delete a rule mapping, specify the component, control, scanner, and rule ID.
+To delete a rule-to-component mapping, specify the component, control, scanner, and rule ID.
 
 ```bash
 finch delete rule \

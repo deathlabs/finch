@@ -21,6 +21,7 @@ nav = [
     "developer-guide/index.md",
     { "Getting Started" = "developer-guide/getting-started.md" },
     { "Mappings File Schema" = "developer-guide/mappings-file-schema.md" },
+    { "State Machines" = "developer-guide/state-machines.md" },
     { "Proposing a Mappings File Schema Change" = "developer-guide/proposing-a-mappings-file-schema-change.md" },
     { "Proposing a Change to the Docs" = "developer-guide/proposing-a-change-to-the-docs.md" },
   ] },
@@ -33,10 +34,13 @@ nav = [
 "user-guide/mappings-file-schema.md" = "developer-guide/mappings-file-schema.md"
 "user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-and-editing-a-mappings-file.md"
 
+[project.markdown_extensions]
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+
 [project.markdown_extensions.toc]
 permalink = false
-
-[project.markdown_extensions."pymdownx.superfences"]
 
 [project.theme]
 variant = "modern"
