@@ -12,11 +12,12 @@ nav = [
     { "Getting Started" = "user-guide/getting-started.md" },
     { "Generating an SSP" = "user-guide/generating-an-ssp.md" },
     { "Creating a Mappings File" = "user-guide/creating-a-mappings-file.md" },
+    { "Viewing a Mappings File" = "user-guide/viewing-a-mappings-file.md" },
     { "Proposing a Component" = "user-guide/proposing-a-component.md" },
     { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },
     { "Proposing a New Rule-to-Component Mapping" = "user-guide/proposing-a-new-rule-to-component-mapping.md" },
-    { "Viewing and Editing a Mappings File" = "user-guide/viewing-and-editing-a-mappings-file.md" },
     { "Generating a New Suppression" = "user-guide/generating-a-new-suppression.md" },
+    { "Editing a Mappings File" = "user-guide/editing-a-mappings-file.md" },
   ] },
   { "Developer Guide" = [
     "developer-guide/index.md",
@@ -33,7 +34,8 @@ nav = [
 "developer-guide/preview-and-build-the-docs.md" = "developer-guide/proposing-a-change-to-the-docs.md"
 "developer-guide/update-the-json-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
 "user-guide/mappings-file-schema.md" = "developer-guide/mappings-file-schema.md"
-"user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-and-editing-a-mappings-file.md"
+"user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-a-mappings-file.md"
+"user-guide/viewing-and-editing-a-mappings-file.md" = "user-guide/viewing-a-mappings-file.md"
 
 [project.markdown_extensions]
 pymdownx.superfences.custom_fences = [
