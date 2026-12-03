@@ -1,5 +1,9 @@
 # Glossary
 
+## Catalog
+
+An OSCAL-based document that defines and organizes a set of [controls](#control). One example is the [NIST SP 800-53 Revision 5 catalog](https://github.com/usnistgov/oscal-content/blob/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json).
+
 ## Component
 
 An OSCAL-based representation of a [hosting platform](#hosting-platform) element and the implemented [controls](#control) it supports, as documented in the hosting platform’s [system security plan](#system-security-plan). For example, a Web Application Firewall is a [component](#component) that can support implemented controls from the System and Communications Protection (SC) family.
@@ -11,6 +15,10 @@ One or more components within an [environment](#environment) (e.g., development,
 ## Control
 
 The means of managing [risk](#risk) (e.g., policies, procedures, and guidelines) to a hosting platform and the apps on it. A control can be administrative, technical, or physical in nature. A [tenant](#tenant) inherits a hosting platform’s controls when the tenant’s app is deployed on the hosting platform.
+
+## Control ID
+
+An identifier for a [control](#control) in a [catalog](#catalog). For example, `ac-2` identifies Account Management in the OSCAL catalog for NIST SP 800-53 Revision 5.
 
 ## Environment
 
@@ -59,6 +67,10 @@ The result when an implemented control reduces the likelihood or impact of harm 
 ## Platform team
 
 The people responsible for implementing and operating a hosting platform and helping apps integrate with it.
+
+## Profile
+
+An OSCAL-based document that defines a baseline by selecting [controls](#control) from [catalogs](#catalog) or other profiles. It can also tailor the selected controls.
 
 ## Residual risk
 
