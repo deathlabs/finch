@@ -11,7 +11,7 @@
 
 * Restored `finch generate --mappings-file` in 0.1.2. Finch 0.1.1 could not generate Grype or ZAP suppressions.
 
-## [0.1.1]
+## [0.1.1] - 2026-12-01
 
 ### Changed
 
@@ -19,6 +19,7 @@
 * Standardized rule-to-component [mapping](docs/src/content/GLOSSARY.md#mapping) terminology throughout Finch interfaces, schemas, and documentation.
 
 ## [0.1.0] - 2026-12-01
+
 ### Added
 - Added a Rust-based implementation.
 

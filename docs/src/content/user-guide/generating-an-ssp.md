@@ -1,10 +1,9 @@
 # Generating an SSP
 
-Use `finch generate ssp` to create a draft [system security plan](../GLOSSARY.md#system-security-plan) in OSCAL 1.1.3 JSON format. [NIST OSCAL SSP reference](https://pages.nist.gov/OSCAL-Reference/models/v1.1.3/system-security-plan/json-reference/)
+This guide explains how to use Finch to generate a [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan) draft in OSCAL 1.1.3 JSON format.
+This guide and the `finch generate ssp` command were added to make it easier to try out Finch against a fictional [hosting platform](../GLOSSARY.md#hosting-platform).
 
-## Generate the Draft
-
-This example creates `library-ssp.json` for a fictional library. It uses the [NIST SP 800-53 Revision 5 low-impact baseline profile](https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json).
+This example creates `ssp.json` for a fictional library. It uses the [NIST SP 800-53 Revision 5 low-impact baseline profile](https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json).
 
 ```bash
 PROFILE=https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json
@@ -15,7 +14,7 @@ finch generate ssp \
   --profile "$PROFILE" \
   --control ac-2 \
   --control sc-7 \
-  --output library-ssp.json
+  --output ssp.json
 ```
 
 Supply all five options when you generate your own draft.
@@ -33,7 +32,7 @@ Finch assigns fresh UUIDs and sets the last-modified timestamp in UTC. The draft
 Load the SSP in the [terminal user interface (TUI)](../GLOSSARY.md#tui) to work with the control IDs you supplied.
 
 ```bash
-finch start tui --ssp library-ssp.json
+finch start tui --ssp ssp.json
 ```
 
 Follow the [creation guide](creating-a-mappings-file.md) to export a [mappings file](../GLOSSARY.md#mappings-file).
