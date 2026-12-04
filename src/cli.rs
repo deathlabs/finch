@@ -123,10 +123,13 @@ enum StartInterface {
 enum GetEntry {
     #[command(about = "Print the schema for mappings files in JSON.")]
     Schema,
-    #[command(about = "Print a component and its mappings.")]
+    #[command(about = "Print one component or all components with their mappings.")]
     Component {
-        #[command(flatten)]
-        input: GetComponent,
+        #[arg(
+            long,
+            help = "Name of the component to print. Omit to print all components."
+        )]
+        component_name: Option<String>,
         #[command(flatten)]
         options: GetOptions,
     },
@@ -243,10 +246,20 @@ pub fn run() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Command::Get {
-            entry: GetEntry::Component { input, options },
-        } => print_entry(&options, |document| {
-            ops::get_component(&document.components, &input)
-        }),
+            entry:
+                GetEntry::Component {
+                    component_name,
+                    options,
+                },
+        } => match component_name {
+            Some(component_name) => {
+                let input: GetComponent = GetComponent { component_name };
+                print_entry(&options, |document| {
+                    ops::get_component(&document.components, &input)
+                })
+            }
+            None => print_entry(&options, |document| Ok(document.components.as_slice())),
+        },
         Command::Get {
             entry: GetEntry::Control { input, options },
         } => print_entry(&options, |document| {

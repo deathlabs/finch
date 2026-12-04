@@ -6,6 +6,7 @@
 
 * Added `finch generate ssp` in 0.1.2. The command creates a draft OSCAL [system security plan](docs/src/content/GLOSSARY.md#system-security-plan) from the system details, profile, and [control](docs/src/content/GLOSSARY.md#control) IDs supplied by the caller. Finch 0.1.1 could read existing plans.
 * Added `finch generate suppression` in 0.1.2 for Grype and ZAP [suppressions](docs/src/content/GLOSSARY.md#suppression).
+* In 0.1.2, `finch get component` lists all [components](docs/src/content/GLOSSARY.md#component) in a [mappings file](docs/src/content/GLOSSARY.md#mappings-file) when you omit `--component-name`. In 0.1.1, the flag was required.
 
 ### Fixed
 

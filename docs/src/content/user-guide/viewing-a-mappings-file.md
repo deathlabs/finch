@@ -6,18 +6,28 @@ The `finch get` commands print JSON by default.
 Use `-o yaml` or `--output-format yaml` to print YAML.
 Use `--mappings-file PATH` to read a file other than `mappings.yaml`.
 
-## View a Component
+## View Components
 
-Print a [component](../GLOSSARY.md#component) with its implemented [controls](../GLOSSARY.md#control) and rule-to-component [mappings](../GLOSSARY.md#mapping).
+To view all [components](../GLOSSARY.md#component) in file order, omit `--component-name`.
+Each entry includes its implemented [controls](../GLOSSARY.md#control) and rule-to-component [mappings](../GLOSSARY.md#mapping).
+
+```bash
+finch get component
+```
+
+To view a single component, pass the `title` value from the output to `--component-name`.
+Finch follows the OSCAL convention of storing the component name in `title`.
+
+For example, if the output shows `"title": "Edge Gateway"`, use this command.
 
 ```bash
 finch get component \
-  --component-name "$COMPONENT_NAME"
+  --component-name "Edge Gateway"
 ```
 
 ## View a Control
 
-Print the stored [control ID](../GLOSSARY.md#control-id) of an implemented control.
+To view a [control ID](../GLOSSARY.md#control-id) stored on a component, specify the component name and control ID.
 
 ```bash
 finch get control \
@@ -27,7 +37,7 @@ finch get control \
 
 ## View a Rule-to-Component Mapping
 
-Print the rule-to-component mapping for the specified [scanner](../GLOSSARY.md#scanner) and control.
+To view a rule-to-component mapping, specify the component name, control ID, [scanner](../GLOSSARY.md#scanner) name, and rule ID.
 
 ```bash
 finch get rule \
