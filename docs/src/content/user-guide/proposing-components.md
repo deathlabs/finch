@@ -1,4 +1,4 @@
-# Proposing a Component
+# Proposing Components
 
 This guide explains how [tenants](../GLOSSARY.md#tenant) or their [security team](../GLOSSARY.md#security-team) can use Finch to propose a [component](../GLOSSARY.md#component) for review.
 It assumes the security team has published the [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan) and [mappings file](../GLOSSARY.md#mappings-file) for their [hosting platform](../GLOSSARY.md#hosting-platform).

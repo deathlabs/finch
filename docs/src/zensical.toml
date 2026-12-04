@@ -12,8 +12,8 @@ nav = [
     { "Getting Started" = "user-guide/getting-started.md" },
     { "Generating an SSP" = "user-guide/generating-an-ssp.md" },
     { "Creating a Mappings File" = "user-guide/creating-a-mappings-file.md" },
-    { "Viewing a Mappings File" = "user-guide/viewing-a-mappings-file.md" },
-    { "Proposing a Component" = "user-guide/proposing-a-component.md" },
+    { "Viewing Components" = "user-guide/viewing-components.md" },
+    { "Proposing Components" = "user-guide/proposing-components.md" },
     { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },
     { "Proposing a New Rule-to-Component Mapping" = "user-guide/proposing-a-new-rule-to-component-mapping.md" },
     { "Generating a New Suppression" = "user-guide/generating-a-new-suppression.md" },
@@ -34,8 +34,13 @@ nav = [
 "developer-guide/preview-and-build-the-docs.md" = "developer-guide/proposing-a-change-to-the-docs.md"
 "developer-guide/update-the-json-schema.md" = "developer-guide/proposing-a-mappings-file-schema-change.md"
 "user-guide/mappings-file-schema.md" = "developer-guide/mappings-file-schema.md"
-"user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-a-mappings-file.md"
-"user-guide/viewing-and-editing-a-mappings-file.md" = "user-guide/viewing-a-mappings-file.md"
+"user-guide/viewing-and-deleting-mappings-file-entries.md" = "user-guide/viewing-components.md"
+"user-guide/viewing-and-editing-a-mappings-file.md" = "user-guide/viewing-components.md"
+"user-guide/viewing-a-mappings-file.md" = "user-guide/viewing-components.md"
+"user-guide/viewing-a-mappings-file.md#view-components" = "user-guide/viewing-components.md"
+"user-guide/viewing-a-mappings-file.md#view-a-control" = "user-guide/proposing-a-new-control-to-component-mapping.md#view-controls"
+"user-guide/viewing-a-mappings-file.md#view-a-rule-to-component-mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md#view-rule-to-component-mappings"
+"user-guide/proposing-a-component.md" = "user-guide/proposing-components.md"
 
 [project.markdown_extensions]
 pymdownx.superfences.custom_fences = [
@@ -47,7 +52,7 @@ permalink = false
 
 [project.theme]
 variant = "modern"
-features = ["navigation.indexes"]
+features = ["navigation.indexes", "content.code.copy"]
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"

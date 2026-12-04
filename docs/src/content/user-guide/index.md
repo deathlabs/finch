@@ -5,6 +5,6 @@ Built for [tenants](../GLOSSARY.md#tenant) and [security teams](../GLOSSARY.md#s
 A [system security plan](../GLOSSARY.md#system-security-plan) provides the [control IDs](../GLOSSARY.md#control-id) for a [mappings file](../GLOSSARY.md#mappings-file). The file records [components](../GLOSSARY.md#component) and [mappings](../GLOSSARY.md#mapping) that Finch uses to generate [suppressions](../GLOSSARY.md#suppression).
 
 To try the workflow with an example, [generate a draft SSP](generating-an-ssp.md).
-Learn how to [create a mappings file](creating-a-mappings-file.md) and [view its entries](viewing-a-mappings-file.md).
-Propose new [components](proposing-a-component.md) and [mappings](proposing-a-new-rule-to-component-mapping.md) for review.
+Learn how to [create a mappings file](creating-a-mappings-file.md) and [view its components](viewing-components.md).
+Propose [components](proposing-components.md), [control-to-component mappings](proposing-a-new-control-to-component-mapping.md), and [rule-to-component mappings](proposing-a-new-rule-to-component-mapping.md) for review.
 [Generate suppressions](generating-a-new-suppression.md) for your scanners and [edit the mappings file](editing-a-mappings-file.md) as your hosting platform changes.

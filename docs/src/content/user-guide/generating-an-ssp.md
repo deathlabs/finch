@@ -18,9 +18,14 @@ finch generate ssp \
   --description "Hosts the library catalog and patron portal." \
   --profile "$PROFILE" \
   --control ac-2 \
+  --control cp-9 \
   --control sc-7 \
+  --control si-4 \
   --output ssp.json
 ```
+
+The draft covers account management for the patron portal (`ac-2`) and backups of the library catalog (`cp-9`).
+The web application firewall (WAF) filters requests at the system boundary (`sc-7`) and detects suspicious requests (`si-4`).
 
 Supply all five options when you generate your own draft.
 

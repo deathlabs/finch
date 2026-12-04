@@ -10,8 +10,7 @@ To try this workflow with an example, [generate a draft SSP](generating-an-ssp.m
 **Step 3.** The security team starts the [Terminal User Interface (TUI)](../GLOSSARY.md#tui) for Finch and loads their SSP using the command below.
 
 ```bash
-finch start tui \
-  --ssp ssp.json
+finch start tui --ssp ssp.json
 ```
 
 For each selected rule, the security team chooses an implemented control.

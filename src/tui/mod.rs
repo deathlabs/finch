@@ -87,7 +87,6 @@ struct TuiModel {
     step: Step,
     input: String,
     path: Option<PathBuf>,
-    initial_path: Option<PathBuf>,
     plan: Option<Plan>,
     controls: Vec<String>,
     components: Vec<Component>,
@@ -109,7 +108,21 @@ struct TuiModel {
 #[derive(Debug)]
 struct Loaded {
     path: PathBuf,
-    result: Result<Plan, String>,
+    result: Result<Plan, CoreError>,
+}
+
+impl Loaded {
+    fn read(path: PathBuf) -> Self {
+        let result: Result<Plan, CoreError> = ssp::load(&path);
+        Self { path, result }
+    }
+
+    fn error_message(&self, error: &CoreError) -> String {
+        format!(
+            "Expected an OSCAL System Security Plan at {}: {error}",
+            self.path.display()
+        )
+    }
 }
 
 #[derive(Debug)]
@@ -132,12 +145,11 @@ fn check_resize() -> Cmd {
 }
 
 impl TuiModel {
-    fn new(initial_path: Option<PathBuf>) -> Self {
+    fn new() -> Self {
         Self {
             step: Step::Plan,
             input: String::new(),
-            busy: initial_path.is_some(),
-            initial_path,
+            busy: false,
             path: None,
             plan: None,
             controls: Vec::new(),
@@ -158,15 +170,34 @@ impl TuiModel {
     }
 
     fn load(path: PathBuf) -> Cmd {
-        Some(Box::new(move || {
-            let result = ssp::load(&path).map_err(|error| {
-                format!(
-                    "Expected an OSCAL System Security Plan at {}: {error}",
-                    path.display()
-                )
-            });
-            Some(Box::new(Loaded { path, result }))
-        }))
+        Some(Box::new(move || Some(Box::new(Loaded::read(path)))))
+    }
+
+    fn apply_loaded_plan(&mut self, loaded: &Loaded) {
+        self.busy = false;
+        match &loaded.result {
+            Ok(plan) => {
+                if self.path.as_ref().is_some_and(|path| path != &loaded.path) {
+                    self.reset_component();
+                    self.components.clear();
+                }
+                self.controls = plan.controls();
+                self.control_selection
+                    .selected
+                    .retain(|control| self.controls.binary_search(control).is_ok());
+                self.control_selection.cursor = self
+                    .control_selection
+                    .cursor
+                    .min(self.controls.len().saturating_sub(1));
+                self.plan = Some(plan.clone());
+                self.path = Some(loaded.path.clone());
+                self.enter(Step::Title, self.component.title.clone());
+            }
+            Err(error) => {
+                self.input = loaded.path.to_string_lossy().into_owned();
+                self.message = loaded.error_message(error);
+            }
+        }
     }
 
     fn complete_path(&mut self) -> Cmd {
@@ -464,7 +495,7 @@ impl TuiModel {
         }
         if self.step == Step::Saved && shortcut == "ctrl+r" {
             let (width, height): (usize, usize) = (self.width, self.height);
-            *self = Self::new(None);
+            *self = Self::new();
             self.width = width;
             self.height = height;
             return None;
@@ -541,10 +572,7 @@ impl TuiModel {
 
 impl Model for TuiModel {
     fn init(&self) -> Cmd {
-        batch(vec![
-            self.initial_path.clone().and_then(Self::load),
-            check_resize(),
-        ])
+        check_resize()
     }
 
     fn update(&mut self, message: &dyn Msg) -> Cmd {
@@ -569,30 +597,7 @@ impl Model for TuiModel {
                 self.height = window_size_msg.height;
             }
         } else if let Some(loaded) = message.downcast_ref::<Loaded>() {
-            self.busy = false;
-            match &loaded.result {
-                Ok(plan) => {
-                    if self.path.as_ref().is_some_and(|path| path != &loaded.path) {
-                        self.reset_component();
-                        self.components.clear();
-                    }
-                    self.controls = plan.controls();
-                    self.control_selection
-                        .selected
-                        .retain(|control| self.controls.binary_search(control).is_ok());
-                    self.control_selection.cursor = self
-                        .control_selection
-                        .cursor
-                        .min(self.controls.len().saturating_sub(1));
-                    self.plan = Some(plan.clone());
-                    self.path = Some(loaded.path.clone());
-                    self.enter(Step::Title, self.component.title.clone());
-                }
-                Err(error) => {
-                    self.input = loaded.path.to_string_lossy().into_owned();
-                    self.message.clone_from(error);
-                }
-            }
+            self.apply_loaded_plan(loaded);
         } else if let Some(completed) = message.downcast_ref::<Completed>()
             && self.step == Step::Plan
             && !self.busy
@@ -653,11 +658,22 @@ fn default_value<'a>(value: &'a str, default: &'a str) -> &'a str {
 }
 
 pub(super) fn run(path: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
+    let mut tui_model: TuiModel = TuiModel::new();
+    if let Some(path) = path {
+        let loaded: Loaded = Loaded::read(path);
+        if let Err(error @ CoreError::Io(io_error)) = &loaded.result
+            && io_error.kind() == io::ErrorKind::NotFound
+        {
+            return Err(loaded.error_message(error).into());
+        }
+        tui_model.apply_loaded_plan(&loaded);
+    }
+
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("expected an interactive terminal for input and output".into());
     }
 
-    Program::new(TuiModel::new(path)).run()?;
+    Program::new(tui_model).run()?;
     Ok(())
 }
 
@@ -667,7 +683,7 @@ mod tests {
 
     #[test]
     fn captures_metadata_for_each_selected_rule() {
-        let mut model: TuiModel = TuiModel::new(None);
+        let mut model: TuiModel = TuiModel::new();
         model.component.title = "Gateway".to_owned();
         model.component.controls = vec!["sc-7".to_owned(), "si-10".to_owned()];
         model.zap_selection.selected.insert("10020".to_owned());

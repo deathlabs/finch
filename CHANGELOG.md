@@ -11,6 +11,7 @@
 ### Fixed
 
 * Restored `finch generate --mappings-file` in 0.1.2. Finch 0.1.1 could not generate Grype or ZAP suppressions.
+* Finch 0.1.2 reports a missing `--ssp` file and exits before opening the [TUI](docs/src/content/GLOSSARY.md#tui). Finch 0.1.1 opened the TUI and displayed the error there. The startup error prefix in 0.1.2 is `Failed to start the TUI`.
 
 ## [0.1.1] - 2026-12-01
 

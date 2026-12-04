@@ -230,7 +230,7 @@ pub fn run() -> ExitCode {
             match interface {
                 StartInterface::Tui { ssp } => {
                     if let Err(error) = tui::run(ssp) {
-                        eprintln!("Failed to run the TUI: {error}");
+                        eprintln!("Failed to start the TUI: {error}");
                         return ExitCode::FAILURE;
                     }
                 }
