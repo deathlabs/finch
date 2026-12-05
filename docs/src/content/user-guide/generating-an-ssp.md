@@ -11,20 +11,37 @@ The profile selects [controls](../GLOSSARY.md#control) from the NIST [catalog](.
 export PROFILE=https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json
 ```
 
-**Step 2.** Run the command below to create the SSP.
-This example shows how to create an SSP for Maycomb Library, a fictitious [hosting platform](../GLOSSARY.md#hosting-platform).
-It includes `ac-2` for patron portal account management and `cp-9` for library catalog backups.
-For the Web Application Firewall (WAF), it includes `sc-7` for filtering requests at the system boundary and `si-4` for detecting suspicious requests.
-For more information about the required arguments for `finch create ssp`, run `finch create ssp --help`.
+**Step 2.** Create the SSP with the system details and its first [component](../GLOSSARY.md#component).
+This example uses Maycomb Library, a fictitious [hosting platform](../GLOSSARY.md#hosting-platform).
+It supplies `ac-2` as the [control ID](../GLOSSARY.md#control-id) for patron portal account management.
 
 ```bash
 finch create ssp \
+  --title "Maycomb Library SSP" \
+  --version "0.1.0" \
+  --profile "$PROFILE" \
+  --system-id maycomb-library \
   --system-name "Maycomb Library" \
   --description "Hosts the library catalog and patron portal." \
-  --profile "$PROFILE" \
+  --system-status operational \
+  --authorization-boundary "Covers the patron portal and catalog database." \
+  --information-type-title "Library patron records" \
+  --information-type-description "Patron accounts and borrowing records." \
+  --component-title "Patron portal" \
+  --component-type software \
+  --component-description "Manages patron accounts and catalog access." \
+  --component-status operational \
+  --control-implementation-description "The portal manages patron account creation and removal." \
   --control ac-2 \
-  --control cp-9 \
-  --control sc-7 \
-  --control si-4 \
   --output ssp.json
+```
+
+Finch sets `last-modified` to the current UTC time and generates the required UUIDs.
+To supply a UUID, use `--ssp-uuid`, `--component-uuid`, or `--control ID=UUID`.
+Run `finch create ssp --help` to see all options.
+
+**Step 3.** Print the SSP by passing its path to `--ssp`.
+
+```bash
+finch get ssp --ssp ssp.json
 ```

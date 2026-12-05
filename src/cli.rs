@@ -46,7 +46,7 @@ enum Command {
         #[command(subcommand)]
         entry: AddEntry,
     },
-    #[command(about = "Get information about mappings files.")]
+    #[command(about = "Get information about SSPs and mappings files.")]
     Get {
         #[command(subcommand)]
         entry: GetEntry,
@@ -69,23 +69,8 @@ enum Command {
 enum CreateArtifact {
     /// Create a draft OSCAL System Security Plan.
     Ssp {
-        #[arg(long, help = "Name of the system")]
-        system_name: String,
-        #[arg(long, help = "Description of the system")]
-        description: String,
-        #[arg(
-            long,
-            value_name = "URI",
-            help = "Profile URI reference, relative to the output SSP if local"
-        )]
-        profile: String,
-        #[arg(
-            long = "control",
-            value_name = "ID",
-            required = true,
-            help = "Control ID from the profile (repeatable)"
-        )]
-        controls: Vec<String>,
+        #[command(flatten)]
+        input: Box<ssp::CreatePlan>,
         #[arg(long, value_name = "PATH", help = "Path for the new SSP JSON file")]
         output: PathBuf,
     },
@@ -152,6 +137,11 @@ enum StartInterface {
 enum GetEntry {
     #[command(about = "Print the schema for mappings files in JSON.")]
     Schema,
+    #[command(about = "Print an OSCAL System Security Plan in JSON.")]
+    Ssp {
+        #[arg(long, value_name = "PATH", help = "Path to an OSCAL SSP JSON file")]
+        ssp: PathBuf,
+    },
     #[command(about = "Print one component or all components with their mappings.")]
     Component {
         #[arg(
@@ -240,16 +230,9 @@ pub fn run() -> ExitCode {
             DeleteEntry::Rule(input) => ops::delete_rule(&mut document.components, &input),
         }),
         Command::Create {
-            artifact:
-                Some(CreateArtifact::Ssp {
-                    system_name,
-                    description,
-                    profile,
-                    controls,
-                    output,
-                }),
+            artifact: Some(CreateArtifact::Ssp { input, output }),
             ..
-        } => ssp::generate(&system_name, &description, &profile, &controls, &output),
+        } => ssp::generate(&input, &output),
         Command::Create {
             artifact: Some(CreateArtifact::MappingsFile { ssp, output }),
             ..
@@ -323,6 +306,9 @@ pub fn run() -> ExitCode {
             ops::get_rule(&document.components, &input)
         }),
         Command::Get {
+            entry: GetEntry::Ssp { ssp },
+        } => print_ssp(&ssp),
+        Command::Get {
             entry: GetEntry::Schema,
         } => {
             let result: io::Result<()> = (|| {
@@ -343,6 +329,19 @@ pub fn run() -> ExitCode {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+fn print_ssp(path: &Path) -> Result<(), Error> {
+    let document: String = ssp::read_document(path).map_err(|error| {
+        Error::Invalid(format!(
+            "expected a readable SSP at {}: {error}",
+            path.display()
+        ))
+    })?;
+    let mut output: io::StdoutLock<'_> = io::stdout().lock();
+    output.write_all(document.as_bytes())?;
+    output.flush()?;
+    Ok(())
 }
 
 fn generate_suppressions(mappings_file: &Path, tool: &str, output_dir: &Path) -> Result<(), Error> {
