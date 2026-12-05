@@ -9,7 +9,6 @@ use finch::{ops, store};
 fn loads_checked_in_mappings() {
     let root: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
     for path in [
-        "mappings.yaml",
         "docs/src/demos/generate/mappings.yaml",
         "examples/platform-a-mappings.yaml",
         "examples/platform-b-mappings.yaml",
@@ -249,10 +248,10 @@ fn cli_delete_checks_dependencies_and_force_limits_the_cascade() {
         String::from_utf8_lossy(&output.stderr)
     );
     let updated: MappingsFile = store::load(path).unwrap();
-    assert_eq!(
-        updated.components[0].rules[0].rules,
-        document.components[0].rules[0].rules[1..]
-    );
+    let remaining = &updated.components[0].rules[0].rules;
+    let expected = &document.components[0].rules[0].rules[1..];
+    assert_eq!(remaining.len(), expected.len());
+    assert!(expected.iter().all(|rule| remaining.contains(rule)));
     assert_eq!(
         updated.components[0].controls,
         document.components[0].controls

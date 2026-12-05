@@ -10,68 +10,62 @@ components:
   type: service
   description: Provides load balancing and Web App Firewall capabilities
   purpose: Filters malicious requests before they reach tenant applications
-  controls_implemented_by_this_component:
-  - sc-7
-  - si-10
-  security_rules_mitigated_by_this_component:
-  - tool: ZAP
-    rules:
-    - id: "40012"
-      control: sc-7
+  controls:
+  - id: sc-7
+    mitigates:
+    - scanner: zap
+      id: "40012"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "40018"
-      control: sc-7
+    - scanner: zap
+      id: "40018"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
+  - id: si-10
+    mitigates: []
 - uuid: 6f1c2e0a-0000-4000-8000-000000000002
   title: Service Mesh
   type: software
   purpose: Injects security response headers at the sidecar
-  controls_implemented_by_this_component:
-  - sc-7
-  - sc-8
-  security_rules_mitigated_by_this_component:
-  - tool: ZAP
-    rules:
-    - id: "10020"
-      control: sc-7
+  controls:
+  - id: sc-7
+    mitigates:
+    - scanner: zap
+      id: "10020"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "10038"
-      control: sc-7
+    - scanner: zap
+      id: "10038"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
+  - id: sc-8
+    mitigates: []
 - uuid: efaab6e9-c52b-4c55-acb2-55240d7720e1
   title: WAF
   type: service
   description: Web App Firewall
   purpose: Filters inbound and outbound network traffic to and from a web application to protect against attacks such as Cross-site Scripting (XSS) and SQL injection.
-  controls_implemented_by_this_component:
-  - sc-7
-  security_rules_mitigated_by_this_component:
-  - tool: Semgrep
-    rules:
-    - id: "python.django.security.audit.xss.filter-with-is-safe.filter-with-is-safe"
-      control: sc-7
+  controls:
+  - id: sc-7
+    mitigates:
+    - scanner: semgrep
+      id: python.django.security.audit.xss.filter-with-is-safe.filter-with-is-safe
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "python.django.security.audit.xss.formathtml-fstring-parameter.formathtml-fstring-parameter"
-      control: sc-7
+    - scanner: semgrep
+      id: python.django.security.audit.xss.formathtml-fstring-parameter.formathtml-fstring-parameter
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "python.django.security.injection.raw-html-format.raw-html-format"
-      control: sc-7
+    - scanner: semgrep
+      id: python.django.security.injection.raw-html-format.raw-html-format
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-  - tool: ZAP
-    rules:
-    - id: "10021"
-      control: sc-7
+    - scanner: zap
+      id: "10021"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "40012"
-      control: sc-7
+    - scanner: zap
+      id: "40012"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
 - uuid: 8fedef38-c730-4b6e-be48-ec27dda29d7e
@@ -79,26 +73,22 @@ components:
   type: service
   description: Log Analytics Workspace
   purpose: Collects and analyzes log data from various sources to provide insights and support decision-making.
-  controls_implemented_by_this_component:
-  - au-4
-  security_rules_mitigated_by_this_component:
-  - tool: Semgrep
-    rules:
-    - id: "python.django.security.audit.xss.filter-with-is-safe.filter-with-is-safe"
-      control: au-4
+  controls:
+  - id: au-4
+    mitigates:
+    - scanner: semgrep
+      id: python.django.security.audit.xss.filter-with-is-safe.filter-with-is-safe
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "python.django.security.injection.raw-html-template-parameter.raw-html-template-parameter"
-      control: au-4
+    - scanner: semgrep
+      id: python.django.security.injection.raw-html-template-parameter.raw-html-template-parameter
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-  - tool: ZAP
-    rules:
-    - id: "10062"
-      control: au-4
+    - scanner: zap
+      id: "10062"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "40003"
-      control: au-4
+    - scanner: zap
+      id: "40003"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"

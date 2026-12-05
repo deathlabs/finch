@@ -10,7 +10,7 @@ use crate::catalog::{SCANNERS, Scanner};
 const STAGES: &[&str] = &[
     "Create a Component",
     "Map Controls to Component",
-    "Map Rules to Controls",
+    "Map Rules to Component",
     "Export Mappings",
 ];
 

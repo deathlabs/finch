@@ -26,13 +26,25 @@ An OSCAL-based representation of a [hosting platform](https://github.com/deathla
 
 | Property | Type | Required | Possible values | Description |
 | -------- | ---- | -------- | --------------- | ----------- |
-| controls_implemented_by_this_component | `array` | ✅ | string | Control-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) represented by IDs of implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control). |
-| purpose | `string` | ✅ | string | Purpose of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
-| security_rules_mitigated_by_this_component | `array` | ✅ | [ScannerRules](#scannerrules) | Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) grouped by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
-| title | `string` | ✅ | string | Name of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
-| type | `string` | ✅ | string | Type of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
+| controls | `array` | ✅ | [ImplementedControl](#implementedcontrol) | Implemented controls and the rules each control mitigates. |
+| purpose | `string` | ✅ | string | Purpose of the component. |
+| title | `string` | ✅ | string | Name of the component. |
+| type | `string` | ✅ | string | Type of the component. |
 | uuid | `string` | ✅ | string | Unique ID for the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
-| description | `string` |  | string | Description of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). |
+| description | `string` |  | string | Description of the component. |
+
+## ImplementedControl
+
+An implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) and the rules it mitigates.
+
+#### Type: `object`
+
+> ⚠️ Additional properties are not allowed.
+
+| Property | Type | Required | Possible values | Description |
+| -------- | ---- | -------- | --------------- | ----------- |
+| id | `string` | ✅ | string | ID of the implemented control. |
+| mitigates | `array` | ✅ | [MitigatedRule](#mitigatedrule) | Rules whose risk the control mitigates on this component. |
 
 ## MappingsMetadata
 
@@ -50,24 +62,9 @@ Details about the source [system security plan](https://github.com/deathlabs/fin
 | system_security_plan_uuid | `string` |  | string | Unique ID of the [system security plan](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#system-security-plan). |
 | system_security_plan_version | `string` |  | string | Version of the [system security plan](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#system-security-plan). |
 
-## RuleToComponentMapping
+## MitigatedRule
 
-A rule-to-component [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) relates a [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule to the containing [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). It identifies the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) that supports the mapping.
-
-#### Type: `object`
-
-> ⚠️ Additional properties are not allowed.
-
-| Property | Type | Required | Possible values | Description |
-| -------- | ---- | -------- | --------------- | ----------- |
-| control | `string` | ✅ | string | ID of the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) that supports this [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping). |
-| expiry | `string` | ✅ | string | [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. This is the last date on which the [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) is valid. |
-| id | `string` | ✅ | string | ID of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule. |
-| justification | `string` | ✅ | string | [Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) mitigates the [risk](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#risk) associated with the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule. |
-
-## ScannerRules
-
-Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
+A scanner rule mitigated by the containing control.
 
 #### Type: `object`
 
@@ -75,8 +72,10 @@ Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/s
 
 | Property | Type | Required | Possible values | Description |
 | -------- | ---- | -------- | --------------- | ----------- |
-| rules | `array` | ✅ | [RuleToComponentMapping](#ruletocomponentmapping) | Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for this [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
-| tool | `string` | ✅ | string | Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner). |
+| expiry | `string` | ✅ | string | [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. |
+| id | `string` | ✅ | string | ID of the scanner rule. |
+| justification | `string` | ✅ | string | [Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the control mitigates the rule's risk. |
+| scanner | `string` | ✅ | string | Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner), such as `zap`. |
 
 
 ---

@@ -10,31 +10,28 @@ components:
   type: software
   description: Applies security headers to tenant application responses
   purpose: Adds anti-clickjacking and MIME-sniffing protections at ingress
-  controls_implemented_by_this_component:
-  - sc-7
-  - si-10
-  security_rules_mitigated_by_this_component:
-  - tool: ZAP
-    rules:
-    - id: "10020"
-      control: sc-7
+  controls:
+  - id: sc-7
+    mitigates:
+    - scanner: zap
+      id: "10020"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "10021"
-      control: sc-7
+    - scanner: zap
+      id: "10021"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
+  - id: si-10
+    mitigates: []
 - uuid: 6f1c2e0c-0000-4000-8000-000000000002
   title: TLS Gateway
   type: service
   description: Terminates HTTPS connections for tenant applications
   purpose: Applies HSTS to HTTPS responses
-  controls_implemented_by_this_component:
-  - sc-8
-  security_rules_mitigated_by_this_component:
-  - tool: ZAP
-    rules:
-    - id: "10035"
-      control: sc-8
+  controls:
+  - id: sc-8
+    mitigates:
+    - scanner: zap
+      id: "10035"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"

@@ -32,34 +32,27 @@
       "description": "An OSCAL-based representation of a [hosting platform](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#hosting-platform) element and the implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) it supports.",
       "type": "object",
       "properties": {
-        "controls_implemented_by_this_component": {
-          "description": "Control-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) represented by IDs of implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control).",
+        "controls": {
+          "description": "Implemented controls and the rules each control mitigates.",
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/ImplementedControl"
           }
         },
         "description": {
-          "description": "Description of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).",
+          "description": "Description of the component.",
           "type": "string"
         },
         "purpose": {
-          "description": "Purpose of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).",
+          "description": "Purpose of the component.",
           "type": "string"
         },
-        "security_rules_mitigated_by_this_component": {
-          "description": "Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) grouped by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/ScannerRules"
-          }
-        },
         "title": {
-          "description": "Name of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).",
+          "description": "Name of the component.",
           "type": "string"
         },
         "type": {
-          "description": "Type of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).",
+          "description": "Type of the component.",
           "type": "string"
         },
         "uuid": {
@@ -73,8 +66,29 @@
         "title",
         "type",
         "purpose",
-        "controls_implemented_by_this_component",
-        "security_rules_mitigated_by_this_component"
+        "controls"
+      ]
+    },
+    "ImplementedControl": {
+      "description": "An implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) and the rules it mitigates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "ID of the implemented control.",
+          "type": "string"
+        },
+        "mitigates": {
+          "description": "Rules whose risk the control mitigates on this component.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MitigatedRule"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "mitigates"
       ]
     },
     "MappingsMetadata": {
@@ -104,55 +118,33 @@
       },
       "additionalProperties": false
     },
-    "RuleToComponentMapping": {
-      "description": "A rule-to-component [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) relates a [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule to the containing [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component). It identifies the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) that supports the mapping.",
+    "MitigatedRule": {
+      "description": "A scanner rule mitigated by the containing control.",
       "type": "object",
       "properties": {
-        "control": {
-          "description": "ID of the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) that supports this [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping).",
-          "type": "string"
-        },
         "expiry": {
-          "description": "[Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. This is the last date on which the [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) is valid.",
+          "description": "[Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format.",
           "type": "string"
         },
         "id": {
-          "description": "ID of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule.",
+          "description": "ID of the scanner rule.",
           "type": "string"
         },
         "justification": {
-          "description": "[Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) mitigates the [risk](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#risk) associated with the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner) rule.",
+          "description": "[Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the control mitigates the rule's risk.",
+          "type": "string"
+        },
+        "scanner": {
+          "description": "Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner), such as `zap`.",
           "type": "string"
         }
       },
       "additionalProperties": false,
       "required": [
+        "scanner",
         "id",
-        "control",
         "justification",
         "expiry"
-      ]
-    },
-    "ScannerRules": {
-      "description": "Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).",
-      "type": "object",
-      "properties": {
-        "rules": {
-          "description": "Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for this [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RuleToComponentMapping"
-          }
-        },
-        "tool": {
-          "description": "Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).",
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "tool",
-        "rules"
       ]
     }
   }

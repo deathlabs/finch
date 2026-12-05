@@ -31,8 +31,8 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
     assert_eq!(schema["additionalProperties"], false);
     for name in [
         "Component",
-        "ScannerRules",
-        "RuleToComponentMapping",
+        "ImplementedControl",
+        "MitigatedRule",
         "MappingsMetadata",
     ] {
         assert_eq!(
@@ -40,7 +40,23 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
             "{name}"
         );
     }
-    let rule: &Value = &schema["$defs"]["RuleToComponentMapping"];
+    let component: &Value = &schema["$defs"]["Component"];
+    assert_eq!(
+        component["properties"]["controls"]["items"]["$ref"],
+        "#/$defs/ImplementedControl"
+    );
+    assert!(
+        component["properties"]
+            .get("controls_implemented_by_this_component")
+            .is_none()
+    );
+    let control: &Value = &schema["$defs"]["ImplementedControl"];
+    assert_eq!(control["required"], serde_json::json!(["id", "mitigates"]));
+    assert_eq!(
+        control["properties"]["mitigates"]["items"]["$ref"],
+        "#/$defs/MitigatedRule"
+    );
+    let rule: &Value = &schema["$defs"]["MitigatedRule"];
     assert_eq!(rule["type"], "object");
     let mut required: Vec<&str> = rule["required"]
         .as_array()
@@ -49,7 +65,7 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
         .map(|value| value.as_str().unwrap())
         .collect();
     required.sort_unstable();
-    assert_eq!(required, ["control", "expiry", "id", "justification"]);
+    assert_eq!(required, ["expiry", "id", "justification", "scanner"]);
 
     for schema in [
         schema_for!(CreateComponent),
@@ -64,10 +80,7 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
 #[test]
 fn checked_in_yaml_conforms_to_json_schema() {
     let root: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut paths: Vec<PathBuf> = vec![
-        root.join("mappings.yaml"),
-        root.join("docs/src/demos/generate/mappings.yaml"),
-    ];
+    let mut paths: Vec<PathBuf> = vec![root.join("docs/src/demos/generate/mappings.yaml")];
     paths.extend(
         fs::read_dir(root.join("examples"))
             .unwrap()

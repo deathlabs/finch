@@ -12,6 +12,8 @@
 ### Changed
 
 * Finch 0.1.2 requires `--ssp` when starting the TUI and opens at **Part 1. Create a Component**. Finch 0.1.1 prompted for the SSP path when `--ssp` was omitted.
+* Finch 0.1.2 labels Part 3 **Map Rules to Component**. Finch 0.1.1 called this stage **Map Rules to Controls**.
+* Finch 0.1.2 saves each control in `controls` with its ID and a `mitigates` list. Each rule names its scanner. Finch 0.1.1 used separate component-level lists for control IDs and rules. Finch 0.1.2 can also read that format.
 
 ### Fixed
 

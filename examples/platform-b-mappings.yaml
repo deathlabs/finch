@@ -10,36 +10,34 @@ components:
   type: service
   description: Terminates HTTPS and applies response headers
   purpose: Adds HSTS and prevents browsers from MIME-sniffing responses
-  controls_implemented_by_this_component:
-  - sc-8
-  - si-10
-  security_rules_mitigated_by_this_component:
-  - tool: ZAP
-    rules:
-    - id: "10021"
-      control: sc-8
+  controls:
+  - id: sc-8
+    mitigates:
+    - scanner: zap
+      id: "10021"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "10035"
-      control: sc-8
+    - scanner: zap
+      id: "10035"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
+  - id: si-10
+    mitigates: []
 - uuid: 6f1c2e0b-0000-4000-8000-000000000002
   title: Security Header Policy
   type: software
   description: Applies browser security headers at the gateway
   purpose: Restricts page framing and content sources for tenant applications
-  controls_implemented_by_this_component:
-  - sc-7
-  - si-10
-  security_rules_mitigated_by_this_component:
-  - tool: ZAP
-    rules:
-    - id: "10020"
-      control: sc-7
+  controls:
+  - id: sc-7
+    mitigates:
+    - scanner: zap
+      id: "10020"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
-    - id: "10038"
-      control: sc-7
+    - scanner: zap
+      id: "10038"
       justification: Example entry. Verify how the implemented control addresses this rule before use.
       expiry: "2027-11-25"
+  - id: si-10
+    mitigates: []

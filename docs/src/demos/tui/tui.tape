@@ -16,6 +16,7 @@ Enter
 Sleep 750ms
 Show
 Type "finch start tui --ssp ssp.json"
+Sleep 3s
 Enter
 Sleep 3s
 Enter

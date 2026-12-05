@@ -1,31 +1,247 @@
+use std::collections::BTreeMap;
+
 use chrono::{SecondsFormat, Utc};
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 
+use crate::catalog::Scanner;
 use crate::ssp::Plan;
 
 /// An OSCAL-based representation of a [hosting platform](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#hosting-platform) element and the implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) it supports.
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, JsonSchema)]
+#[serde(try_from = "ComponentDocument")]
+#[schemars(with = "ComponentDocument")]
 pub struct Component {
     /// Unique ID for the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
     pub uuid: String,
     /// Name of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
     pub title: String,
     /// Type of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
-    #[serde(rename = "type")]
     pub component_type: String,
     /// Description of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
     /// Purpose of the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
     pub purpose: String,
     /// Control-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) represented by IDs of implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control).
-    #[serde(rename = "controls_implemented_by_this_component")]
     pub controls: Vec<String>,
     /// Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) grouped by [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
-    #[serde(rename = "security_rules_mitigated_by_this_component")]
     pub rules: Vec<ScannerRules>,
+}
+
+/// An OSCAL-based representation of a [hosting platform](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#hosting-platform) element and the implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) it supports.
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "Component")]
+struct ComponentDocument {
+    /// Unique ID for the [component](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#component).
+    uuid: String,
+    /// Name of the component.
+    title: String,
+    /// Type of the component.
+    #[serde(rename = "type")]
+    component_type: String,
+    /// Description of the component.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    description: String,
+    /// Purpose of the component.
+    purpose: String,
+    /// Implemented controls and the rules each control mitigates.
+    #[schemars(required, with = "Vec<ImplementedControl>")]
+    controls: Option<Vec<ImplementedControl>>,
+    #[serde(rename = "controls_implemented_by_this_component", skip_serializing)]
+    #[schemars(skip)]
+    legacy_controls: Option<Vec<LegacyControlEntry>>,
+    #[serde(
+        rename = "security_rules_mitigated_by_this_component",
+        default,
+        skip_serializing
+    )]
+    #[schemars(skip)]
+    legacy_rules: Vec<ScannerRules>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum LegacyControlEntry {
+    Grouped(ScannerGroupedControl),
+    Id(String),
+}
+
+#[derive(Deserialize)]
+struct ScannerGroupedControl {
+    id: String,
+    #[serde(flatten)]
+    scanners: BTreeMap<String, Vec<LegacyMitigatedRule>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LegacyMitigatedRule {
+    id: String,
+    justification: String,
+    expiry: String,
+}
+
+/// An implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) and the rules it mitigates.
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ImplementedControl {
+    /// ID of the implemented control.
+    id: String,
+    /// Rules whose risk the control mitigates on this component.
+    mitigates: Vec<MitigatedRule>,
+}
+
+/// A scanner rule mitigated by the containing control.
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct MitigatedRule {
+    /// Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner), such as `zap`.
+    scanner: String,
+    /// ID of the scanner rule.
+    id: String,
+    /// [Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the control mitigates the rule's risk.
+    justification: String,
+    /// [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format.
+    expiry: String,
+}
+
+impl From<LegacyControlEntry> for ImplementedControl {
+    fn from(control: LegacyControlEntry) -> Self {
+        match control {
+            LegacyControlEntry::Id(id) => Self {
+                id,
+                mitigates: Vec::new(),
+            },
+            LegacyControlEntry::Grouped(control) => Self {
+                id: control.id,
+                mitigates: control
+                    .scanners
+                    .into_iter()
+                    .flat_map(|(scanner, rules)| {
+                        rules.into_iter().map(move |rule| MitigatedRule {
+                            scanner: scanner.clone(),
+                            id: rule.id,
+                            justification: rule.justification,
+                            expiry: rule.expiry,
+                        })
+                    })
+                    .collect(),
+            },
+        }
+    }
+}
+
+impl TryFrom<ComponentDocument> for Component {
+    type Error = String;
+
+    fn try_from(document: ComponentDocument) -> Result<Self, Self::Error> {
+        let controls: Vec<ImplementedControl> = match (document.controls, document.legacy_controls)
+        {
+            (Some(controls), None) if document.legacy_rules.is_empty() => controls,
+            (None, Some(controls))
+                if document.legacy_rules.is_empty()
+                    || controls
+                        .iter()
+                        .all(|control| matches!(control, LegacyControlEntry::Id(_))) =>
+            {
+                controls.into_iter().map(ImplementedControl::from).collect()
+            }
+            (None, None) => return Err("missing field `controls`".to_owned()),
+            _ => {
+                return Err(format!(
+                    "expected either legacy or current controls on {:?}",
+                    document.title
+                ));
+            }
+        };
+        let mut component: Component = Self {
+            uuid: document.uuid,
+            title: document.title,
+            component_type: document.component_type,
+            description: document.description,
+            purpose: document.purpose,
+            controls: Vec::with_capacity(controls.len()),
+            rules: document.legacy_rules,
+        };
+        for ImplementedControl { id, mitigates } in controls {
+            if component.controls.contains(&id) {
+                return Err(format!(
+                    "expected unique control IDs on {:?}, found {id:?} twice",
+                    component.title
+                ));
+            }
+            for rule in mitigates {
+                let tool: String = Scanner::find(&rule.scanner)
+                    .map_or(rule.scanner, |scanner| scanner.name().to_owned());
+                let mapping: RuleToComponentMapping = RuleToComponentMapping {
+                    id: rule.id,
+                    control: id.clone(),
+                    justification: rule.justification,
+                    expiry: rule.expiry,
+                };
+                if let Some(group) = component.rules.iter_mut().find(|group| group.tool == tool) {
+                    group.rules.push(mapping);
+                } else {
+                    component.rules.push(ScannerRules {
+                        tool,
+                        rules: vec![mapping],
+                    });
+                }
+            }
+            component.controls.push(id);
+        }
+        Ok(component)
+    }
+}
+
+impl Serialize for Component {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut controls: Vec<ImplementedControl> = self
+            .controls
+            .iter()
+            .map(|id| ImplementedControl {
+                id: id.clone(),
+                mitigates: Vec::new(),
+            })
+            .collect();
+        for group in &self.rules {
+            let scanner: String = group.tool.to_ascii_lowercase();
+            for rule in &group.rules {
+                let control = controls
+                    .iter_mut()
+                    .find(|control| control.id == rule.control)
+                    .ok_or_else(|| {
+                        serde::ser::Error::custom(format!(
+                            "expected control {:?} on {:?} for rule {:?}",
+                            rule.control, self.title, rule.id
+                        ))
+                    })?;
+                control.mitigates.push(MitigatedRule {
+                    scanner: scanner.clone(),
+                    id: rule.id.clone(),
+                    justification: rule.justification.clone(),
+                    expiry: rule.expiry.clone(),
+                });
+            }
+        }
+        for control in &mut controls {
+            control
+                .mitigates
+                .sort_by(|left, right| left.scanner.cmp(&right.scanner));
+        }
+        ComponentDocument {
+            uuid: self.uuid.clone(),
+            title: self.title.clone(),
+            component_type: self.component_type.clone(),
+            description: self.description.clone(),
+            purpose: self.purpose.clone(),
+            controls: Some(controls),
+            legacy_controls: None,
+            legacy_rules: Vec::new(),
+        }
+        .serialize(serializer)
+    }
 }
 
 /// Rule-to-component [mappings](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) for one [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner).
@@ -115,7 +331,7 @@ components:
   type: service
   description: Example gateway
   purpose: Filter requests
-  controls_implemented_by_this_component: [sc-7]
+  controls_implemented_by_this_component: [sc-7, si-4]
   security_rules_mitigated_by_this_component:
   - tool: ZAP
     rules:
@@ -132,6 +348,35 @@ components:
         let restored: MappingsFile = serde_yaml_ng::from_str(&yaml).unwrap();
         assert_eq!(restored, document);
         assert_eq!(restored.components[0].rules[0].rules[0].id, "10038");
+        let json: serde_json::Value = serde_json::to_value(&restored).unwrap();
+        let component: &serde_json::Value = &json["components"][0];
+        assert!(
+            component
+                .get("security_rules_mitigated_by_this_component")
+                .is_none()
+        );
+        assert!(
+            component
+                .get("controls_implemented_by_this_component")
+                .is_none()
+        );
+        assert_eq!(
+            component["controls"],
+            serde_json::json!([
+                {"id": "sc-7", "mitigates": [{"scanner": "zap", "id": "10038", "justification": "Example justification", "expiry": "2028-02-29"}]},
+                {"id": "si-4", "mitigates": []},
+            ])
+        );
+
+        let mut grouped: serde_json::Value = json.clone();
+        let component = grouped["components"][0].as_object_mut().unwrap();
+        component.remove("controls");
+        component.insert("controls_implemented_by_this_component".to_owned(), serde_json::json!([
+            {"id": "sc-7", "ZAP": [{"id": "10038", "justification": "Example justification", "expiry": "2028-02-29"}]},
+            {"id": "si-4"},
+        ]));
+        let loaded: MappingsFile = serde_json::from_value(grouped).unwrap();
+        assert_eq!(loaded, document);
     }
 
     #[test]
