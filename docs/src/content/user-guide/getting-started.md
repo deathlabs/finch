@@ -2,7 +2,9 @@
 
 This guide explains how to install Finch on 64-bit x86 Linux from the [latest GitHub release](https://github.com/deathlabs/finch/releases/latest). To install from source, follow the [developer guide](../developer-guide/getting-started.md#build-and-test-finch).
 
-## Installation
+<a id="installation"></a>
+
+## Installing Finch
 
 **Step 1.** Download the Finch binary.
 

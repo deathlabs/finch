@@ -3,6 +3,8 @@
 This guide explains how [tenants](../GLOSSARY.md#tenant) or [security teams](../GLOSSARY.md#security-team) can use Finch to generate [suppressions](../GLOSSARY.md#suppression) for a [scanner](../GLOSSARY.md#scanner).
 It assumes the security team has published a [mappings file version](../GLOSSARY.md#mappings-file-version) for the target [environment](../GLOSSARY.md#environment) (e.g., development, test, or production).
 
+## Using the CLI
+
 **Step 1.** A tenant or a member of their security team downloads the published mappings file version for the target environment.
 
 **Step 2.** They run Finch to generate a Grype configuration.

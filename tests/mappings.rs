@@ -36,7 +36,28 @@ fn loads_checked_in_mappings() {
 fn cli_adds_and_gets_entries() {
     let directory: tempfile::TempDir = tempfile::tempdir().unwrap();
     let path: &Path = &directory.path().join("test.yaml");
-    store::save(path, &MappingsFile::default()).unwrap();
+    let ssp: &Path = &Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/src/demos/tui/tui-ssp.json");
+    let create_mappings_file = || {
+        Command::new(env!("CARGO_BIN_EXE_finch"))
+            .args(["create", "mappings-file", "--ssp"])
+            .arg(ssp)
+            .arg("--output")
+            .arg(path)
+            .output()
+            .unwrap()
+    };
+    let output: Output = create_mappings_file();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let empty: MappingsFile = store::load(path).unwrap();
+    assert!(empty.components.is_empty());
+    let metadata = empty.metadata.unwrap();
+    assert_eq!(metadata.system_security_plan_title, "Example Platform SSP");
+    assert_eq!(metadata.system_security_plan_version, "1.0");
+
     let expiry: String = Utc::now().date_naive().succ_opt().unwrap().to_string();
 
     for args in [
@@ -81,6 +102,13 @@ fn cli_adds_and_gets_entries() {
     let component: &Component = &document.components[0];
     assert_eq!(component.description, "Gateway");
     assert_eq!(component.rules[0].rules[0].id, "10038");
+    assert_eq!(document.metadata.as_ref(), Some(&metadata));
+
+    let original: Vec<u8> = std::fs::read(path).unwrap();
+    let output: Output = create_mappings_file();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("expected a new output file"));
+    assert_eq!(std::fs::read(path).unwrap(), original);
 
     let get = |entry: &str, name: &str, args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_finch"))

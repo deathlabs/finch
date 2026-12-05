@@ -89,6 +89,13 @@ enum CreateArtifact {
         #[arg(long, value_name = "PATH", help = "Path for the new SSP JSON file")]
         output: PathBuf,
     },
+    /// Create an empty mappings file with metadata from an SSP.
+    MappingsFile {
+        #[arg(long, value_name = "PATH", help = "Path to an OSCAL SSP JSON file")]
+        ssp: PathBuf,
+        #[arg(long, value_name = "PATH", help = "Path for the new mappings file")]
+        output: PathBuf,
+    },
     /// Create scanner suppression files from a mappings file.
     Suppression(SuppressionOptions),
 }
@@ -243,6 +250,17 @@ pub fn run() -> ExitCode {
                 }),
             ..
         } => ssp::generate(&system_name, &description, &profile, &controls, &output),
+        Command::Create {
+            artifact: Some(CreateArtifact::MappingsFile { ssp, output }),
+            ..
+        } => ssp::load(&ssp)
+            .map_err(|error| {
+                Error::Invalid(format!(
+                    "expected a readable SSP at {}: {error}",
+                    ssp.display()
+                ))
+            })
+            .and_then(|plan| store::create(&output, &MappingsFile::from_plan(&plan, Vec::new()))),
         Command::Create {
             artifact: Some(CreateArtifact::Suppression(options)),
             ..

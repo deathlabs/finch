@@ -11,6 +11,8 @@ It assumes the security team has published the [System Security Plan (SSP)](../G
 
 **Step 4.** They add the component to their local copy of the mappings file.
 
+## Using the CLI
+
 ```bash
 finch add component \
   --component-name "$COMPONENT_NAME" \
@@ -18,6 +20,14 @@ finch add component \
   --description "$DESCRIPTION" \
   --purpose "$PURPOSE"
 ```
+
+## Using the MCP Server
+
+[Connect your client](viewing-components.md#using-the-mcp-server) to the [MCP server](../GLOSSARY.md#mcp-server) with the local copy. Ask the client to call `add_component` with the name, type, description, and purpose.
+
+<a id="submit-the-proposal"></a>
+
+## Submitting the Proposal
 
 **Step 5.** They propose the change to the security team. For example, they can open a GitHub pull request or a GitLab merge request.
 

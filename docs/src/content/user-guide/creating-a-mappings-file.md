@@ -2,18 +2,32 @@
 
 This guide explains how [security teams](../GLOSSARY.md#security-team) can use Finch to create a [mappings file](../GLOSSARY.md#mappings-file). It assumes they already have a [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan).
 To try this workflow with an example, [generate a draft SSP](generating-an-ssp.md).
+For scripts, use the [noninteractive command](#using-the-cli).
 
-**Step 1.** The security team identifies the [environment](../GLOSSARY.md#environment) (e.g., development, test, or production) that the mappings file will cover.
+Identify the [environment](../GLOSSARY.md#environment) that the mappings file will cover (e.g., development, test, or production).
+Review the SSP for the [components](../GLOSSARY.md#component) and implemented [controls](../GLOSSARY.md#control) that apply to that environment.
 
-**Step 2.** The security team reviews the SSP to identify the [components](../GLOSSARY.md#component) and implemented [controls](../GLOSSARY.md#control) that apply to that environment.
+<a id="use-the-command-line"></a>
 
-**Step 3.** The security team starts the [Terminal User Interface (TUI)](../GLOSSARY.md#tui) with the SSP path in `--ssp`.
+## Using the CLI
+
+Run this command with the path to the SSP and a new output path.
+
+```bash
+finch create mappings-file --ssp ssp.json --output mappings.yaml
+```
+
+Finch copies the SSP metadata into the new file and writes an empty `components` list. Populate the file with `finch add component`, `finch add control`, and `finch add rule`.
+
+## Using the TUI
+
+Start the [Terminal User Interface (TUI)](../GLOSSARY.md#tui) with the SSP path in `--ssp`.
 
 ```bash
 finch start tui --ssp ssp.json
 ```
 
-When the TUI for Finch is started, users will eventually be asked to enter the [scanner](../GLOSSARY.md#scanner) rule IDs (e.g., ZAP rule ID `10020`) they want to map to the component they are creating.
+Finch prompts you to enter the [scanner](../GLOSSARY.md#scanner) rule IDs (e.g., ZAP rule ID `10020`) to map to the component.
 To choose IDs from a list, load a rule file with `--rules-file-zap` or `--rules-file-grype`. This example loads ZAP rule IDs.
 
 ```bash
@@ -29,7 +43,7 @@ finch start tui \
   --rules-file-grype grype-rules.txt
 ```
 
-Put one ID on each line. Use numeric rule IDs for ZAP and vulnerability IDs for Grype.
+Put one ID on each line. Use numeric rule IDs for ZAP and [vulnerability](../GLOSSARY.md#vulnerability) IDs for Grype.
 Finch ignores blank lines and `#` comments. To show the snapshot date, add a line such as `# snapshot-date=2026-12-04`.
 
 Finch opens at **Part 1. Create a Component**.
@@ -43,4 +57,8 @@ The demo below uses a fictional SSP to map a ZAP rule to a component and export 
 
 ![Finch Terminal User Interface demo](assets/tui.gif)
 
-**Step 4.** The security team publishes the first [mappings file version](../GLOSSARY.md#mappings-file-version). For example, they can commit the file to a GitHub or GitLab repository and tag the commit. The tag gives others a specific version of the file to download.
+<a id="publish-the-mappings-file"></a>
+
+## Publishing the Mappings File
+
+The security team publishes the first [mappings file version](../GLOSSARY.md#mappings-file-version). For example, they can commit the file to a GitHub or GitLab repository and tag the commit. The tag gives others a specific version of the file to download.

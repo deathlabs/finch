@@ -13,6 +13,21 @@ pub fn load(path: &Path) -> Result<MappingsFile, Error> {
     Ok(serde_yaml_ng::from_reader(BufReader::new(file))?)
 }
 
+/// Create a document atomically at a new path.
+pub fn create(path: &Path, document: &MappingsFile) -> Result<(), Error> {
+    with_lock(path, |path| {
+        let file: NamedTempFile = write_temp_file(path, document)?;
+        file.persist_noclobber(path).map_err(|error| {
+            if error.error.kind() == io::ErrorKind::AlreadyExists {
+                Error::AlreadyExists(format!("expected a new output file at {}", path.display()))
+            } else {
+                Error::Io(error.error)
+            }
+        })?;
+        Ok(())
+    })
+}
+
 /// Replace or create a document atomically.
 pub fn save(path: &Path, document: &MappingsFile) -> Result<(), Error> {
     with_lock(path, |path| save_locked(path, document))
@@ -74,17 +89,22 @@ fn save_locked(path: &Path, document: &MappingsFile) -> Result<(), Error> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
         Err(error) => return Err(error.into()),
     };
+    let file: NamedTempFile = write_temp_file(path, document)?;
+    if let Some(permissions) = permissions {
+        file.as_file().set_permissions(permissions)?;
+    }
+    file.persist(path).map_err(|error| error.error)?;
+    Ok(())
+}
+
+fn write_temp_file(path: &Path, document: &MappingsFile) -> Result<NamedTempFile, Error> {
     let parent: &Path = path
         .parent()
         .ok_or_else(|| Error::Invalid("expected a mappings file path".to_owned()))?;
     let mut file: NamedTempFile = NamedTempFile::new_in(parent)?;
     serde_yaml_ng::to_writer(&mut file, document)?;
     file.flush()?;
-    if let Some(permissions) = permissions {
-        file.as_file().set_permissions(permissions)?;
-    }
-    file.persist(path).map_err(|error| error.error)?;
-    Ok(())
+    Ok(file)
 }
 
 #[cfg(test)]
