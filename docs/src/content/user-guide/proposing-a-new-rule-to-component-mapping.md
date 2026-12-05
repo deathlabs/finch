@@ -11,6 +11,7 @@ The [component](../GLOSSARY.md#component) must already be in the file.
 **Step 3.** They review the SSP to identify an implemented [control](../GLOSSARY.md#control) that mitigates the [risk](../GLOSSARY.md#risk) associated with the [scanner](../GLOSSARY.md#scanner) rule.
 
 **Step 4.** They run `finch` to add the rule to their local copy of the mappings file. The component must already list the control.
+They set the [expiry](../GLOSSARY.md#expiry) to the current UTC date or a later date in YYYY-MM-DD format.
 
 ```bash
 finch add rule \

@@ -66,6 +66,13 @@ fn derived_schemas_reject_unknown_keys_and_require_rule_fields() {
         .collect();
     required.sort_unstable();
     assert_eq!(required, ["expiry", "id", "justification", "scanner"]);
+    let expiry = jsonschema::options()
+        .should_validate_formats(true)
+        .build(&rule["properties"]["expiry"])
+        .unwrap();
+    assert!(expiry.is_valid(&serde_json::json!("2028-02-29")));
+    assert!(!expiry.is_valid(&serde_json::json!("2027-02-29")));
+    assert!(!expiry.is_valid(&serde_json::json!("6666-16-99")));
 
     for schema in [
         schema_for!(CreateComponent),
@@ -91,7 +98,10 @@ fn checked_in_yaml_conforms_to_json_schema() {
             }),
     );
     let schema: Value = serde_json::from_str(include_str!("../mappings.schema.json")).unwrap();
-    let validator: jsonschema::Validator = jsonschema::validator_for(&schema).unwrap();
+    let validator: jsonschema::Validator = jsonschema::options()
+        .should_validate_formats(true)
+        .build(&schema)
+        .unwrap();
     for path in paths {
         let yaml: String = fs::read_to_string(&path).unwrap();
         let instance: Value = serde_yaml_ng::from_str(&yaml)

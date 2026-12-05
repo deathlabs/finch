@@ -289,6 +289,11 @@ impl TuiModel {
     }
 
     fn submit_controls(&mut self) -> Result<(), CoreError> {
+        if self.control_selection.selected.is_empty() {
+            return Err(CoreError::Invalid(
+                "Select at least one implemented control before continuing.".to_owned(),
+            ));
+        }
         let mut component: Component = self.component.clone();
         component.controls.clear();
         for control in &self.control_selection.selected {
@@ -593,7 +598,32 @@ pub(super) fn run(
 
 #[cfg(test)]
 mod tests {
+    use chrono::{NaiveDate, Utc};
+
     use super::*;
+
+    #[test]
+    fn requires_at_least_one_implemented_control() {
+        let plan: Plan = serde_json::from_str("{}").unwrap();
+        let mut model: TuiModel = TuiModel::new(plan, RuleCatalogs::default());
+        model.controls.push("sc-7".to_owned());
+        model.component.title = "Gateway".to_owned();
+        model.enter(Step::Controls, String::new());
+
+        model.submit();
+        assert!(model.step == Step::Controls);
+        assert_eq!(
+            model.message,
+            "Select at least one implemented control before continuing."
+        );
+        assert!(model.component.controls.is_empty());
+
+        model.control_selection.toggle("sc-7");
+        model.submit();
+        assert!(model.step == Step::Tool);
+        assert_eq!(model.component.controls, ["sc-7"]);
+        assert!(model.message.is_empty());
+    }
 
     #[test]
     fn captures_metadata_for_each_selected_rule() {
@@ -615,13 +645,28 @@ mod tests {
         model.input = "First justification".to_owned();
         model.submit();
         assert!(model.step == Step::Expiry);
-        model.input = "2027-02-29".to_owned();
+        for date in ["6666-16-99", "2027-02-29"] {
+            model.input = date.to_owned();
+            model.submit();
+            assert!(model.step == Step::Expiry);
+            assert_eq!(
+                model.message,
+                "expected a valid expiry date in YYYY-MM-DD format"
+            );
+        }
+        model.input = "2000-01-01".to_owned();
         model.submit();
-        assert_eq!(
-            model.message,
-            "expected a valid expiry date in YYYY-MM-DD format"
+        assert!(model.step == Step::Expiry);
+        assert!(
+            model
+                .message
+                .starts_with("expected an expiry date on or after")
         );
-        model.input = "2028-02-29".to_owned();
+
+        let tomorrow: NaiveDate = Utc::now().date_naive().succ_opt().unwrap();
+        let first_expiry: String = tomorrow.to_string();
+        let second_expiry: String = tomorrow.succ_opt().unwrap().to_string();
+        model.input = first_expiry.clone();
         model.submit();
         assert!(model.step == Step::RuleControl);
         assert!(model.component.rules.is_empty());
@@ -629,16 +674,16 @@ mod tests {
         model.submit();
         model.input = "Second justification".to_owned();
         model.submit();
-        model.input = "2028-03-01".to_owned();
+        model.input = second_expiry.clone();
         model.submit();
         assert!(model.step == Step::AnotherComponent);
         let rules = &model.component.rules[0].rules;
         assert_eq!(rules.len(), 2);
         assert_eq!(rules[0].control, "si-10");
         assert_eq!(rules[0].justification, "First justification");
-        assert_eq!(rules[0].expiry, "2028-02-29");
+        assert_eq!(rules[0].expiry, first_expiry);
         assert_eq!(rules[1].control, "sc-7");
         assert_eq!(rules[1].justification, "Second justification");
-        assert_eq!(rules[1].expiry, "2028-03-01");
+        assert_eq!(rules[1].expiry, second_expiry);
     }
 }

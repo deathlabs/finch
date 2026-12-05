@@ -79,7 +79,6 @@ A rule-to-component mapping relates a [scanner](../GLOSSARY.md#scanner) rule to 
 stateDiagram-v2
     [*] --> Absent
     Absent --> Valid: Add on or before expiry
-    Absent --> Expired: Add after expiry
     Valid --> Expired: Date passes expiry
     Valid --> Absent: Delete or cascade
     Expired --> Absent: Delete or cascade
@@ -97,8 +96,7 @@ stateDiagram-v2
 
 | Current State | Event                         | Preconditions                                                                                                         | Next State | Effects                                                        |
 |---------------|-------------------------------|-----------------------------------------------------------------------------------------------------------------------|------------|----------------------------------------------------------------|
-| Absent        | Add mapping before expiry     | The component and cited control are present. The scanner, rule ID, justification, and expiry are valid. The mapping is unique. | Valid      | Finch normalizes the rule ID and records the mapping.          |
-| Absent        | Add mapping after expiry      | The component and cited control are present. The scanner, rule ID, justification, and expiry are valid. The mapping is unique. | Expired    | Finch normalizes the rule ID and records the mapping.          |
+| Absent        | Add mapping                   | The component and cited control are present. The scanner, rule ID, justification, and expiry are valid. The expiry is on or after the current UTC date. The mapping is unique. | Valid      | Finch normalizes the rule ID and records the mapping.          |
 | Valid         | Evaluate after expiry         | The evaluation date is after the expiry.                                                                              | Expired    | Finch classifies the stored mapping as expired.                |
 | Valid         | Delete mapping                | The component, cited control, scanner, and normalized rule ID identify one mapping.                                   | Absent     | Finch removes the mapping.                                     |
 | Expired       | Delete mapping                | The component, cited control, scanner, and normalized rule ID identify one mapping.                                   | Absent     | Finch removes the mapping.                                     |

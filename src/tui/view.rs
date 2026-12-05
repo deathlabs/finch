@@ -182,7 +182,10 @@ impl TuiModel {
             Step::ComponentType => (2, "Select a component type."),
             Step::Description => (3, "Enter a component description."),
             Step::Purpose => (4, "Enter a component purpose."),
-            Step::Controls => (1, "Select the controls implemented by the component."),
+            Step::Controls => (
+                1,
+                "Select at least one control implemented by the component.",
+            ),
             Step::Tool => (1, "Select a scanner."),
             Step::Rules => {
                 let scanner: &str = self.scanner().name();

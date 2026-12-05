@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
-use chrono::{SecondsFormat, Utc};
+use chrono::{NaiveDate, SecondsFormat, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize, Serializer};
 
 use crate::catalog::Scanner;
+use crate::error::Error;
 use crate::ssp::Plan;
 
 /// An OSCAL-based representation of a [hosting platform](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#hosting-platform) element and the implemented [controls](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) it supports.
@@ -102,7 +103,8 @@ struct MitigatedRule {
     id: String,
     /// [Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the control mitigates the rule's risk.
     justification: String,
-    /// [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format.
+    /// [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) as a valid calendar date in YYYY-MM-DD format.
+    #[schemars(extend("format" = "date"))]
     expiry: String,
 }
 
@@ -191,6 +193,9 @@ impl TryFrom<ComponentDocument> for Component {
             }
             component.controls.push(id);
         }
+        for rule in component.rules.iter().flat_map(|group| &group.rules) {
+            rule.checked_expiry()?;
+        }
         Ok(component)
     }
 }
@@ -221,7 +226,11 @@ impl Serialize for Component {
                     scanner: scanner.clone(),
                     id: rule.id.clone(),
                     justification: rule.justification.clone(),
-                    expiry: rule.expiry.clone(),
+                    expiry: rule
+                        .checked_expiry()
+                        .map_err(serde::ser::Error::custom)?
+                        .format("%Y-%m-%d")
+                        .to_string(),
                 });
             }
         }
@@ -315,6 +324,30 @@ pub struct RuleToComponentMapping {
     pub expiry: String,
 }
 
+impl RuleToComponentMapping {
+    fn checked_expiry(&self) -> Result<NaiveDate, String> {
+        validate_expiry(&self.expiry).map_err(|error| {
+            format!(
+                "rule {:?} for control {:?} has expiry {:?}: {error}",
+                self.id, self.control, self.expiry
+            )
+        })
+    }
+}
+
+pub fn validate_expiry(expiry: &str) -> Result<NaiveDate, Error> {
+    let expiry: &str = expiry.trim();
+    let invalid = || Error::Invalid("expected a valid expiry date in YYYY-MM-DD format".to_owned());
+    let date: NaiveDate = NaiveDate::parse_from_str(expiry, "%Y-%m-%d").map_err(|_| invalid())?;
+    if expiry.len() != 10
+        || date.format("%Y-%m-%d").to_string() != expiry
+        || expiry.starts_with("0000")
+    {
+        return Err(invalid());
+    }
+    Ok(date)
+}
+
 #[deprecated(since = "0.1.1", note = "use RuleToComponentMapping")]
 pub use RuleToComponentMapping as RuleMapping;
 
@@ -375,8 +408,28 @@ components:
             {"id": "sc-7", "ZAP": [{"id": "10038", "justification": "Example justification", "expiry": "2028-02-29"}]},
             {"id": "si-4"},
         ]));
-        let loaded: MappingsFile = serde_json::from_value(grouped).unwrap();
+        let loaded: MappingsFile = serde_json::from_value(grouped.clone()).unwrap();
         assert_eq!(loaded, document);
+
+        let grouped: String = serde_yaml_ng::to_string(&grouped).unwrap();
+        for layout in [DOCUMENT, yaml.as_str(), grouped.as_str()] {
+            for date in ["6666-16-99", "2027-02-29", "2028-04-31"] {
+                let invalid: String = layout.replace("2028-02-29", date);
+                let result: Result<MappingsFile, serde_yaml_ng::Error> =
+                    serde_yaml_ng::from_str(&invalid);
+                let message: String = result.unwrap_err().to_string();
+                assert!(message.contains(date), "{message}");
+                assert!(
+                    message.contains("expected a valid expiry date"),
+                    "{message}"
+                );
+            }
+        }
+
+        let mut invalid: MappingsFile = document;
+        invalid.components[0].rules[0].rules[0].expiry = "6666-16-99".to_owned();
+        let error = serde_yaml_ng::to_string(&invalid).unwrap_err();
+        assert!(error.to_string().contains("expected a valid expiry date"));
     }
 
     #[test]

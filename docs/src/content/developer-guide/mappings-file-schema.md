@@ -72,7 +72,7 @@ A scanner rule mitigated by the containing control.
 
 | Property | Type | Required | Possible values | Description |
 | -------- | ---- | -------- | --------------- | ----------- |
-| expiry | `string` | ✅ | string | [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. |
+| expiry | `string` | ✅ | Format: [`date`](https://json-schema.org/understanding-json-schema/reference/string#built-in-formats) | [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) as a valid calendar date in YYYY-MM-DD format. |
 | id | `string` | ✅ | string | ID of the scanner rule. |
 | justification | `string` | ✅ | string | [Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the control mitigates the rule's risk. |
 | scanner | `string` | ✅ | string | Name of the [scanner](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#scanner), such as `zap`. |

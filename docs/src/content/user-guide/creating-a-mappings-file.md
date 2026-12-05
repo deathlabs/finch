@@ -33,10 +33,12 @@ Put one ID on each line. Use numeric rule IDs for ZAP and vulnerability IDs for 
 Finch ignores blank lines and `#` comments. To show the snapshot date, add a line such as `# snapshot-date=2026-12-04`.
 
 Finch opens at **Part 1. Create a Component**.
+In **Part 2. Map Controls to Component**, select at least one implemented control to continue.
 In **Part 3. Map Rules to Component**, type an ID prefix in Step 2 to filter the list from a rule file. Press **Tab** to switch to manual entry.
 
 For each selected rule, the security team chooses the implemented control that supports the rule-to-component [mapping](../GLOSSARY.md#mapping).
 They enter a [justification](../GLOSSARY.md#justification) and an [expiry](../GLOSSARY.md#expiry) date in YYYY-MM-DD format.
+The expiry must be on or after the current UTC date.
 The demo below uses a fictional SSP to map a ZAP rule to a component and export `mappings.yaml`.
 
 ![Finch Terminal User Interface demo](assets/tui.gif)

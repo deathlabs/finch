@@ -123,8 +123,9 @@
       "type": "object",
       "properties": {
         "expiry": {
-          "description": "[Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format.",
-          "type": "string"
+          "description": "[Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) as a valid calendar date in YYYY-MM-DD format.",
+          "type": "string",
+          "format": "date"
         },
         "id": {
           "description": "ID of the scanner rule.",

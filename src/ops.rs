@@ -6,11 +6,12 @@
 
 mod delete;
 
+pub use crate::model::validate_expiry;
 pub use delete::{
     DeleteComponent, DeleteControl, DeleteRule, delete_component, delete_control, delete_rule,
 };
 
-use chrono::NaiveDate;
+use chrono::{NaiveDate, Utc};
 use clap::Args;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -176,7 +177,7 @@ pub struct MapRule {
     /// [Justification](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#justification) for how the implemented [control](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#control) mitigates the [risk](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#risk) associated with the rule.
     #[arg(long)]
     pub justification: String,
-    /// [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. This is the last date on which the [mapping](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#mapping) is valid.
+    /// [Expiry](https://github.com/deathlabs/finch/blob/main/docs/src/content/GLOSSARY.md#expiry) in YYYY-MM-DD format. Use the current UTC date or a later date.
     #[arg(long, value_name = "YYYY-MM-DD")]
     pub expiry: String,
 }
@@ -284,7 +285,7 @@ pub fn map_control(components: &mut [Component], input: &MapControl) -> Result<(
 /// component, the scanner, normalized rule ID and control identify a mapping.
 pub fn map_rule(components: &mut [Component], input: &MapRule) -> Result<(), Error> {
     let (scanner, rule_to_component_mapping): (Scanner, RuleToComponentMapping) =
-        input.validated()?;
+        input.validated(Utc::now().date_naive())?;
     let component: &mut Component = find_component(components, &input.component_name)?;
     require_control(component, &rule_to_component_mapping.control)?;
 
@@ -321,17 +322,24 @@ pub fn map_rule(components: &mut [Component], input: &MapRule) -> Result<(), Err
 }
 
 impl MapRule {
-    fn validated(&self) -> Result<(Scanner, RuleToComponentMapping), Error> {
+    fn validated(&self, today: NaiveDate) -> Result<(Scanner, RuleToComponentMapping), Error> {
         let scanner: Scanner = Scanner::find(&self.scanner)?;
+        let id: String = scanner.normalize_rule(&self.rule)?;
+        let control: &str = non_empty(&self.control, "control ID")?;
+        let justification: &str = non_empty(&self.justification, "justification")?;
+        let expiry: NaiveDate = validate_expiry(&self.expiry)?;
+        if expiry < today {
+            return Err(Error::Invalid(format!(
+                "expected an expiry date on or after {today} (UTC)"
+            )));
+        }
         Ok((
             scanner,
             RuleToComponentMapping {
-                id: scanner.normalize_rule(&self.rule)?,
-                control: non_empty(&self.control, "control ID")?.to_owned(),
-                justification: non_empty(&self.justification, "justification")?.to_owned(),
-                expiry: validate_expiry(&self.expiry)?
-                    .format("%Y-%m-%d")
-                    .to_string(),
+                id,
+                control: control.to_owned(),
+                justification: justification.to_owned(),
+                expiry: expiry.format("%Y-%m-%d").to_string(),
             },
         ))
     }
@@ -357,19 +365,6 @@ pub fn classify_expiry(
         return Ok(ExpiryState::Expired);
     }
     Ok(ExpiryState::Valid)
-}
-
-pub fn validate_expiry(expiry: &str) -> Result<NaiveDate, Error> {
-    let expiry: &str = expiry.trim();
-    let invalid = || Error::Invalid("expected a valid expiry date in YYYY-MM-DD format".to_owned());
-    let date: NaiveDate = NaiveDate::parse_from_str(expiry, "%Y-%m-%d").map_err(|_| invalid())?;
-    if expiry.len() != 10
-        || date.format("%Y-%m-%d").to_string() != expiry
-        || expiry.starts_with("0000")
-    {
-        return Err(invalid());
-    }
-    Ok(date)
 }
 
 pub(crate) fn non_empty<'a>(value: &'a str, field: &str) -> Result<&'a str, Error> {
@@ -451,14 +446,22 @@ mod tests {
             rule: "010038".to_owned(),
             control: "sc-7".to_owned(),
             justification: "Example justification".to_owned(),
-            expiry: "2028-02-29".to_owned(),
+            expiry: Utc::now().date_naive().succ_opt().unwrap().to_string(),
         }
     }
 
     #[test]
     fn expiry_is_inclusive() {
+        let input: MapRule = MapRule {
+            expiry: "2028-02-29".to_owned(),
+            ..rule_input()
+        };
+        let expiry: NaiveDate = NaiveDate::from_ymd_opt(2028, 2, 29).unwrap();
+        let next_day: NaiveDate = expiry.succ_opt().unwrap();
         let (_, mut rule_to_component_mapping): (Scanner, RuleToComponentMapping) =
-            rule_input().validated().unwrap();
+            input.validated(expiry).unwrap();
+        assert!(input.validated(expiry.pred_opt().unwrap()).is_ok());
+        assert!(matches!(input.validated(next_day), Err(Error::Invalid(_))));
         for (day, expected) in [(28, ExpiryState::Valid), (29, ExpiryState::Valid)] {
             let date: NaiveDate = NaiveDate::from_ymd_opt(2028, 2, day).unwrap();
             assert_eq!(
@@ -466,7 +469,6 @@ mod tests {
                 expected
             );
         }
-        let next_day: NaiveDate = NaiveDate::from_ymd_opt(2028, 3, 1).unwrap();
         assert_eq!(
             classify_expiry(&rule_to_component_mapping, next_day).unwrap(),
             ExpiryState::Expired
@@ -596,6 +598,10 @@ mod tests {
             },
             MapRule {
                 expiry: "2028-2-29".to_owned(),
+                ..rule_input()
+            },
+            MapRule {
+                expiry: "2000-01-01".to_owned(),
                 ..rule_input()
             },
             MapRule {

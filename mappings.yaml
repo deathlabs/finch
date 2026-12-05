@@ -3,9 +3,9 @@ metadata:
   system_security_plan_title: Maycomb Library SSP
   system_security_plan_version: 0.1.0
   system_security_plan_last_modified: 2026-12-05T05:07:03.390Z
-  generated_at: 2026-12-05T05:07:34Z
+  generated_at: 2026-12-05T12:31:48Z
 components:
-- uuid: e0654492-c328-4778-9d46-6b274b191d7e
+- uuid: 0725e697-4be4-41e2-a241-60dcb9ffe757
   title: WAF
   type: software
   description: Web App Firewall
@@ -15,5 +15,5 @@ components:
     mitigates:
     - scanner: zap
       id: '10020'
-      justification: foo
+      justification: Text goes here.
       expiry: 2027-03-01

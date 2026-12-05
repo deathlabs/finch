@@ -20,6 +20,9 @@
 * Restored `finch generate --mappings-file` in 0.1.2. Finch 0.1.1 could not generate Grype or ZAP suppressions.
 * Finch 0.1.2 reports an unreadable or invalid SSP before opening the TUI. Finch 0.1.1 opened the TUI and displayed the error there. The startup error prefix in 0.1.2 is `Failed to start the TUI`.
 * The Finch 0.1.2 TUI shows the current part at every terminal width. Finch 0.1.1 showed all parts in wide terminals.
+* Finch 0.1.2 validates [expiry](docs/src/content/GLOSSARY.md#expiry) dates when it reads or saves a mappings file. Finch 0.1.1 accepted invalid calendar dates when it loaded mappings.
+* The Finch 0.1.2 TUI requires at least one implemented control before continuing from Part 2. Finch 0.1.1 allowed an empty selection.
+* Finch 0.1.2 requires new rule-to-component mappings to expire on or after the current UTC date. Finch 0.1.1 allowed adding expired mappings.
 
 ## [0.1.1] - 2026-12-01
 

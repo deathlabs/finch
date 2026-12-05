@@ -1,6 +1,7 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
+use chrono::Utc;
 use finch::catalog::Scanner;
 use finch::model::{Component, MappingsFile};
 use finch::{ops, store};
@@ -36,6 +37,7 @@ fn cli_adds_and_gets_entries() {
     let directory: tempfile::TempDir = tempfile::tempdir().unwrap();
     let path: &Path = &directory.path().join("test.yaml");
     store::save(path, &MappingsFile::default()).unwrap();
+    let expiry: String = Utc::now().date_naive().succ_opt().unwrap().to_string();
 
     for args in [
         &[
@@ -59,7 +61,7 @@ fn cli_adds_and_gets_entries() {
             "--justification",
             "Example justification",
             "--expiry",
-            "2028-02-29",
+            &expiry,
         ],
     ] {
         let output: Output = Command::new(env!("CARGO_BIN_EXE_finch"))
