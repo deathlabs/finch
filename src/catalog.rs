@@ -1,3 +1,8 @@
+use std::fs;
+use std::path::Path;
+
+use chrono::NaiveDate;
+
 use crate::error::Error;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -26,16 +31,6 @@ impl Scanner {
         }
     }
 
-    pub fn known_rules(self) -> &'static [&'static str] {
-        match self {
-            Self::Zap => &[
-                "10020", "10021", "10038", "10062", "10202", "40012", "40003", "40018", "90019",
-                "90022",
-            ],
-            Self::Grype | Self::Semgrep => &[],
-        }
-    }
-
     pub fn normalize_rule(self, rule: &str) -> Result<String, Error> {
         let rule: &str = rule.trim();
         let invalid = || {
@@ -61,7 +56,9 @@ impl Scanner {
                 if (3..=63).contains(&rule.len())
                     && rule.as_bytes()[0].is_ascii_alphanumeric()
                     && rule.contains('-')
-                    && rule.bytes().all(is_identifier_byte) =>
+                    && rule
+                        .bytes()
+                        .all(|byte| is_identifier_byte(byte) || byte == b':') =>
             {
                 if rule[..4.min(rule.len())].eq_ignore_ascii_case("CVE-") {
                     Ok(rule.to_ascii_uppercase())
@@ -72,6 +69,58 @@ impl Scanner {
             Self::Semgrep if rule.bytes().all(is_identifier_byte) => Ok(rule.to_owned()),
             _ => Err(invalid()),
         }
+    }
+}
+
+pub(crate) struct RuleCatalog {
+    pub(crate) ids: Vec<String>,
+    pub(crate) snapshot_date: Option<NaiveDate>,
+}
+
+impl RuleCatalog {
+    pub(crate) fn load(scanner: Scanner, path: &Path) -> Result<Self, Error> {
+        let name: &str = scanner.name();
+        let contents: String = fs::read_to_string(path).map_err(|error| {
+            Error::Invalid(format!(
+                "expected a readable {name} rules file at {}: {error}",
+                path.display()
+            ))
+        })?;
+        let mut ids: Vec<String> = Vec::new();
+        let mut snapshot_date: Option<NaiveDate> = None;
+        for (index, line) in contents.trim_start_matches('\u{feff}').lines().enumerate() {
+            let line: &str = line.trim();
+            let line_number: usize = index + 1;
+            if let Some(date) = line.strip_prefix("# snapshot-date=") {
+                snapshot_date =
+                    Some(NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|_| {
+                        Error::Invalid(format!(
+                            "{}:{line_number}: expected a snapshot date in YYYY-MM-DD format",
+                            path.display()
+                        ))
+                    })?);
+            } else if !line.is_empty() && !line.starts_with('#') {
+                ids.push(scanner.normalize_rule(line).map_err(|error| {
+                    Error::Invalid(format!("{}:{line_number}: {error}", path.display()))
+                })?);
+            }
+        }
+        if ids.is_empty() {
+            return Err(Error::Invalid(format!(
+                "expected at least one {name} rule ID in {}",
+                path.display()
+            )));
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        Ok(Self { ids, snapshot_date })
+    }
+
+    pub(crate) fn matching_ids(&self, prefix: &str) -> &[String] {
+        let start: usize = self.ids.partition_point(|id| id.as_str() < prefix);
+        let matches: &[String] = &self.ids[start..];
+        let end: usize = matches.partition_point(|id| id.starts_with(prefix));
+        &matches[..end]
     }
 }
 

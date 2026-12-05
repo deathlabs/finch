@@ -19,7 +19,6 @@ thiserror = "2"
 tiny_http = "0.12"
 unicode-width = "0.1"
 uuid = { version = "1.29.3", features = ["v4"] }
-walkdir = "2.5.1"
 
 [dev-dependencies]
 jsonschema = { version = "0.63.2", default-features = false }

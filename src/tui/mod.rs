@@ -1,10 +1,9 @@
-mod files;
 mod view;
 
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::io::{self, IsTerminal};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crossterm::terminal;
@@ -15,14 +14,13 @@ use rusty_bubbletea::{
     WindowSizeMsg, batch, quit, request_window_size, tick,
 };
 
-use crate::catalog::{SCANNERS, Scanner};
+use crate::catalog::{RuleCatalog, SCANNERS, Scanner};
 use crate::error::Error as CoreError;
 use crate::model::{Component, MappingsFile};
 use crate::ops::{self, CreateComponent, MapControl, MapRule};
 use crate::ssp::{self, Plan};
 use crate::store;
 
-const DEFAULT_SSP_PATH: &str = "ssp.json";
 const DEFAULT_TITLE: &str = "WAF";
 const DEFAULT_DESCRIPTION: &str = "Web App Firewall";
 const DEFAULT_PURPOSE: &str = "Filter web traffic";
@@ -30,7 +28,6 @@ const COMPONENT_TYPES: &[&str] = &["software", "service", "hardware"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Step {
-    Plan,
     Title,
     ComponentType,
     Description,
@@ -67,13 +64,6 @@ impl Selection {
 }
 
 #[derive(Default)]
-struct Completion {
-    request: usize,
-    matches: Vec<String>,
-    index: usize,
-}
-
-#[derive(Default)]
 struct RuleBatch {
     ids: Vec<String>,
     manual_ids: String,
@@ -83,52 +73,32 @@ struct RuleBatch {
     draft: Component,
 }
 
+#[derive(Default)]
+struct RuleCatalogs {
+    zap: Option<RuleCatalog>,
+    grype: Option<RuleCatalog>,
+}
+
 struct TuiModel {
     step: Step,
     input: String,
-    path: Option<PathBuf>,
-    plan: Option<Plan>,
+    plan: Plan,
     controls: Vec<String>,
     components: Vec<Component>,
     component: Component,
     tool: usize,
     component_type: usize,
     control_selection: Selection,
-    zap_selection: Selection,
-    zap_manual: bool,
+    rule_catalogs: RuleCatalogs,
+    rule_selection: Selection,
+    rule_prefix: String,
+    manual_rules: bool,
     rule_batch: RuleBatch,
     before_rule_batch: Option<Component>,
-    completion: Completion,
     message: String,
     busy: bool,
     width: usize,
     height: usize,
-}
-
-#[derive(Debug)]
-struct Loaded {
-    path: PathBuf,
-    result: Result<Plan, CoreError>,
-}
-
-impl Loaded {
-    fn read(path: PathBuf) -> Self {
-        let result: Result<Plan, CoreError> = ssp::load(&path);
-        Self { path, result }
-    }
-
-    fn error_message(&self, error: &CoreError) -> String {
-        format!(
-            "Expected an OSCAL System Security Plan at {}: {error}",
-            self.path.display()
-        )
-    }
-}
-
-#[derive(Debug)]
-struct Completed {
-    request: usize,
-    result: Result<Vec<String>, String>,
 }
 
 #[derive(Debug)]
@@ -145,82 +115,28 @@ fn check_resize() -> Cmd {
 }
 
 impl TuiModel {
-    fn new() -> Self {
+    fn new(plan: Plan, rule_catalogs: RuleCatalogs) -> Self {
         Self {
-            step: Step::Plan,
+            step: Step::Title,
             input: String::new(),
             busy: false,
-            path: None,
-            plan: None,
-            controls: Vec::new(),
+            controls: plan.controls(),
+            plan,
             components: Vec::new(),
             component: Component::default(),
             tool: 0,
             component_type: 0,
             control_selection: Selection::default(),
-            zap_selection: Selection::default(),
-            zap_manual: false,
+            rule_catalogs,
+            rule_selection: Selection::default(),
+            rule_prefix: String::new(),
+            manual_rules: false,
             rule_batch: RuleBatch::default(),
             before_rule_batch: None,
-            completion: Completion::default(),
             message: String::new(),
             width: 80,
             height: 24,
         }
-    }
-
-    fn load(path: PathBuf) -> Cmd {
-        Some(Box::new(move || Some(Box::new(Loaded::read(path)))))
-    }
-
-    fn apply_loaded_plan(&mut self, loaded: &Loaded) {
-        self.busy = false;
-        match &loaded.result {
-            Ok(plan) => {
-                if self.path.as_ref().is_some_and(|path| path != &loaded.path) {
-                    self.reset_component();
-                    self.components.clear();
-                }
-                self.controls = plan.controls();
-                self.control_selection
-                    .selected
-                    .retain(|control| self.controls.binary_search(control).is_ok());
-                self.control_selection.cursor = self
-                    .control_selection
-                    .cursor
-                    .min(self.controls.len().saturating_sub(1));
-                self.plan = Some(plan.clone());
-                self.path = Some(loaded.path.clone());
-                self.enter(Step::Title, self.component.title.clone());
-            }
-            Err(error) => {
-                self.input = loaded.path.to_string_lossy().into_owned();
-                self.message = loaded.error_message(error);
-            }
-        }
-    }
-
-    fn complete_path(&mut self) -> Cmd {
-        if !self.completion.matches.is_empty() {
-            self.completion.index = (self.completion.index + 1) % self.completion.matches.len();
-            self.input
-                .clone_from(&self.completion.matches[self.completion.index]);
-            return None;
-        }
-
-        self.completion.request += 1;
-        let request: usize = self.completion.request;
-        let prefix: String = self.input.clone();
-        Some(Box::new(move || {
-            let result = files::completions(&prefix)
-                .map_err(|error| format!("Could not list JSON files: {error}"));
-            Some(Box::new(Completed { request, result }))
-        }))
-    }
-
-    fn clear_completions(&mut self) {
-        self.completion.request += 1;
-        self.completion.matches.clear();
     }
 
     fn reset_component(&mut self) {
@@ -234,8 +150,9 @@ impl TuiModel {
     }
 
     fn reset_rule_selection(&mut self) {
-        self.zap_selection = Selection::default();
-        self.zap_manual = false;
+        self.rule_selection = Selection::default();
+        self.rule_prefix.clear();
+        self.manual_rules = false;
     }
 
     fn enter(&mut self, step: Step, input: String) {
@@ -246,12 +163,6 @@ impl TuiModel {
 
     fn back(&mut self) {
         let (step, input): (Step, String) = match self.step {
-            Step::Title => (
-                Step::Plan,
-                self.path
-                    .as_deref()
-                    .map_or_else(String::new, |path| path.to_string_lossy().into_owned()),
-            ),
             Step::ComponentType => (Step::Title, self.component.title.clone()),
             Step::Description => (Step::ComponentType, String::new()),
             Step::Purpose => (Step::Description, self.component.description.clone()),
@@ -267,7 +178,7 @@ impl TuiModel {
                 }
                 (Step::Rules, String::new())
             }
-            Step::Plan | Step::Output | Step::Saved => return,
+            Step::Title | Step::Output | Step::Saved => return,
         };
         self.enter(step, input);
     }
@@ -276,10 +187,6 @@ impl TuiModel {
         let input: &str = self.input.trim();
         self.message.clear();
         let next: Step = match self.step {
-            Step::Plan => {
-                self.busy = true;
-                return Self::load(PathBuf::from(default_value(input, DEFAULT_SSP_PATH)));
-            }
             Step::Title => {
                 self.component.title = default_value(input, DEFAULT_TITLE).to_owned();
                 Step::ComponentType
@@ -365,12 +272,9 @@ impl TuiModel {
                     self.message = "Enter an output file path.".to_owned();
                     return None;
                 }
-                let Some(plan) = self.plan.as_ref() else {
-                    self.message = "Load a System Security Plan before exporting.".to_owned();
-                    return None;
-                };
                 let path: PathBuf = PathBuf::from(input);
-                let document: MappingsFile = MappingsFile::from_plan(plan, self.components.clone());
+                let document: MappingsFile =
+                    MappingsFile::from_plan(&self.plan, self.components.clone());
                 self.busy = true;
                 return Some(Box::new(move || {
                     let result = store::save(&path, &document)
@@ -410,7 +314,7 @@ impl TuiModel {
             .split(',')
             .map(str::trim)
             .filter(|rule| !rule.is_empty())
-            .chain(self.zap_selection.selected.iter().map(String::as_str))
+            .chain(self.rule_selection.selected.iter().map(String::as_str))
             .map(|rule| scanner.normalize_rule(rule))
             .collect::<Result<_, _>>()?;
         if ids.is_empty() {
@@ -468,23 +372,41 @@ impl TuiModel {
         SCANNERS[self.tool]
     }
 
-    fn is_zap_step(&self) -> bool {
-        self.step == Step::Rules && self.scanner() == Scanner::Zap
+    fn rule_catalog(&self) -> Option<&RuleCatalog> {
+        match self.scanner() {
+            Scanner::Zap => self.rule_catalogs.zap.as_ref(),
+            Scanner::Grype => self.rule_catalogs.grype.as_ref(),
+            Scanner::Semgrep => None,
+        }
+    }
+
+    fn is_rule_picker(&self) -> bool {
+        self.step == Step::Rules && self.rule_catalog().is_some()
+    }
+
+    fn matching_rules(&self) -> &[String] {
+        self.rule_catalog()
+            .map_or(&[], |catalog| catalog.matching_ids(&self.rule_prefix))
     }
 
     fn accepts_text(&self) -> bool {
-        match self.step {
-            Step::ComponentType | Step::Controls | Step::Tool | Step::RuleControl | Step::Saved => {
-                false
-            }
-            Step::Rules => !self.is_zap_step() || self.zap_manual,
-            _ => true,
+        !matches!(
+            self.step,
+            Step::ComponentType | Step::Controls | Step::Tool | Step::RuleControl | Step::Saved
+        )
+    }
+
+    fn editable_input(&mut self) -> &mut String {
+        if self.is_rule_picker() && !self.manual_rules {
+            self.rule_selection.cursor = 0;
+            &mut self.rule_prefix
+        } else {
+            &mut self.input
         }
     }
 
     fn append_text(&mut self, text: &str) {
-        self.clear_completions();
-        self.input
+        self.editable_input()
             .extend(text.chars().filter(|character| !character.is_control()));
     }
 
@@ -494,10 +416,9 @@ impl TuiModel {
             return quit();
         }
         if self.step == Step::Saved && shortcut == "ctrl+r" {
-            let (width, height): (usize, usize) = (self.width, self.height);
-            *self = Self::new();
-            self.width = width;
-            self.height = height;
+            self.reset_component();
+            self.components.clear();
+            self.enter(Step::Title, String::new());
             return None;
         }
         if self.busy || self.step == Step::Saved {
@@ -505,10 +426,7 @@ impl TuiModel {
         }
 
         match shortcut.as_str() {
-            "enter" => {
-                self.clear_completions();
-                return self.submit();
-            }
+            "enter" => return self.submit(),
             "esc" => self.back(),
             "ctrl+t" if self.step == Step::AnotherComponent => {
                 self.tool = 0;
@@ -518,21 +436,24 @@ impl TuiModel {
             "ctrl+d" if self.step == Step::Tool => {
                 self.enter(Step::AnotherComponent, String::new());
             }
-            "tab" if self.step == Step::Plan => return self.complete_path(),
-            "tab" if self.is_zap_step() => self.zap_manual = !self.zap_manual,
+            "tab" if self.is_rule_picker() => self.manual_rules = !self.manual_rules,
             "up" | "down" => self.move_cursor(shortcut == "down"),
             "space" if self.step == Step::Controls => {
                 if let Some(control) = self.controls.get(self.control_selection.cursor) {
                     self.control_selection.toggle(control);
                 }
             }
-            "space" if self.is_zap_step() && !self.zap_manual => {
-                let rule: &str = self.scanner().known_rules()[self.zap_selection.cursor];
-                self.zap_selection.toggle(rule);
+            "space" if self.is_rule_picker() && !self.manual_rules => {
+                if let Some(rule) = self
+                    .matching_rules()
+                    .get(self.rule_selection.cursor)
+                    .cloned()
+                {
+                    self.rule_selection.toggle(&rule);
+                }
             }
             "backspace" | "ctrl+h" if self.accepts_text() => {
-                self.clear_completions();
-                self.input.pop();
+                self.editable_input().pop();
             }
             "space" if self.accepts_text() => self.append_text(" "),
             _ if self.accepts_text()
@@ -552,11 +473,14 @@ impl TuiModel {
         let (cursor, count): (&mut usize, usize) = match self.step {
             Step::ComponentType => (&mut self.component_type, COMPONENT_TYPES.len()),
             Step::Controls => (&mut self.control_selection.cursor, self.controls.len()),
-            Step::Tool => (&mut self.tool, SCANNERS.len()),
+            Step::Tool => {
+                self.reset_rule_selection();
+                (&mut self.tool, SCANNERS.len())
+            }
             Step::RuleControl => (&mut self.rule_batch.control, self.component.controls.len()),
-            Step::Rules if self.is_zap_step() && !self.zap_manual => {
-                let count: usize = self.scanner().known_rules().len();
-                (&mut self.zap_selection.cursor, count)
+            Step::Rules if self.is_rule_picker() && !self.manual_rules => {
+                let count: usize = self.matching_rules().len();
+                (&mut self.rule_selection.cursor, count)
             }
             _ => return,
         };
@@ -595,23 +519,6 @@ impl Model for TuiModel {
             if window_size_msg.width > 0 && window_size_msg.height > 0 {
                 self.width = window_size_msg.width;
                 self.height = window_size_msg.height;
-            }
-        } else if let Some(loaded) = message.downcast_ref::<Loaded>() {
-            self.apply_loaded_plan(loaded);
-        } else if let Some(completed) = message.downcast_ref::<Completed>()
-            && self.step == Step::Plan
-            && !self.busy
-            && self.completion.request == completed.request
-        {
-            match &completed.result {
-                Ok(matches) if !matches.is_empty() => {
-                    self.input.clone_from(&matches[0]);
-                    self.completion.matches.clone_from(matches);
-                    self.completion.index = 0;
-                    self.message.clear();
-                }
-                Ok(_) => self.message = "No matching JSON files found.".to_owned(),
-                Err(error) => self.message.clone_from(error),
             }
         } else if let Some(saved) = message.downcast_ref::<Saved>() {
             self.busy = false;
@@ -657,23 +564,30 @@ fn default_value<'a>(value: &'a str, default: &'a str) -> &'a str {
     value
 }
 
-pub(super) fn run(path: Option<PathBuf>) -> Result<(), Box<dyn Error>> {
-    let mut tui_model: TuiModel = TuiModel::new();
-    if let Some(path) = path {
-        let loaded: Loaded = Loaded::read(path);
-        if let Err(error @ CoreError::Io(io_error)) = &loaded.result
-            && io_error.kind() == io::ErrorKind::NotFound
-        {
-            return Err(loaded.error_message(error).into());
-        }
-        tui_model.apply_loaded_plan(&loaded);
-    }
-
+pub(super) fn run(
+    ssp_path: &Path,
+    rules_file_zap: Option<&Path>,
+    rules_file_grype: Option<&Path>,
+) -> Result<(), Box<dyn Error>> {
+    let plan: Plan = ssp::load(ssp_path).map_err(|error| {
+        CoreError::Invalid(format!(
+            "expected a readable SSP at {}: {error}",
+            ssp_path.display()
+        ))
+    })?;
+    let rule_catalogs: RuleCatalogs = RuleCatalogs {
+        zap: rules_file_zap
+            .map(|path| RuleCatalog::load(Scanner::Zap, path))
+            .transpose()?,
+        grype: rules_file_grype
+            .map(|path| RuleCatalog::load(Scanner::Grype, path))
+            .transpose()?,
+    };
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("expected an interactive terminal for input and output".into());
     }
 
-    Program::new(tui_model).run()?;
+    Program::new(TuiModel::new(plan, rule_catalogs)).run()?;
     Ok(())
 }
 
@@ -683,11 +597,12 @@ mod tests {
 
     #[test]
     fn captures_metadata_for_each_selected_rule() {
-        let mut model: TuiModel = TuiModel::new();
+        let plan: Plan = serde_json::from_str("{}").unwrap();
+        let mut model: TuiModel = TuiModel::new(plan, RuleCatalogs::default());
         model.component.title = "Gateway".to_owned();
         model.component.controls = vec!["sc-7".to_owned(), "si-10".to_owned()];
-        model.zap_selection.selected.insert("10020".to_owned());
-        model.zap_selection.selected.insert("10038".to_owned());
+        model.rule_selection.selected.insert("10020".to_owned());
+        model.rule_selection.selected.insert("10038".to_owned());
 
         model.enter(Step::Rules, String::new());
         model.submit();

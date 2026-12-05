@@ -7,11 +7,33 @@ To try this workflow with an example, [generate a draft SSP](generating-an-ssp.m
 
 **Step 2.** The security team reviews the SSP to identify the [components](../GLOSSARY.md#component) and implemented [controls](../GLOSSARY.md#control) that apply to that environment.
 
-**Step 3.** The security team starts the [Terminal User Interface (TUI)](../GLOSSARY.md#tui) for Finch and loads their SSP using the command below.
+**Step 3.** The security team starts the [Terminal User Interface (TUI)](../GLOSSARY.md#tui) with the SSP path in `--ssp`.
 
 ```bash
 finch start tui --ssp ssp.json
 ```
+
+When the TUI for Finch is started, users will eventually be asked to enter the [scanner](../GLOSSARY.md#scanner) rule IDs they want to map to implemented controls.
+To choose IDs from a list, load a rule file with `--rules-file-zap` or `--rules-file-grype`. This example loads ZAP rule IDs.
+
+```bash
+finch start tui --ssp ssp.json --rules-file-zap zap-rules.txt
+```
+
+Finch also supports including multiple rule files.
+
+```bash
+finch start tui \
+  --ssp ssp.json \
+  --rules-file-zap zap-rules.txt \
+  --rules-file-grype grype-rules.txt
+```
+
+Put one ID on each line. Use numeric rule IDs for ZAP and vulnerability IDs for Grype.
+Finch ignores blank lines and `#` comments. To show the snapshot date, add a line such as `# snapshot-date=2026-12-04`.
+
+Finch opens at **Part 1. Create a Component**.
+If you load a rule file, type an ID prefix to filter the list in Part 3, Step 2. Press **Tab** to switch to manual entry.
 
 For each selected rule, the security team chooses an implemented control.
 They enter a [justification](../GLOSSARY.md#justification) and an [expiry](../GLOSSARY.md#expiry) date in YYYY-MM-DD format.

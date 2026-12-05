@@ -1,15 +1,13 @@
 use rusty_bubbletea::view::{MouseMode, View};
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use unicode_width::UnicodeWidthChar;
 
 use super::{
-    COMPONENT_TYPES, DEFAULT_DESCRIPTION, DEFAULT_PURPOSE, DEFAULT_SSP_PATH, DEFAULT_TITLE,
-    Selection, Step, TuiModel,
+    COMPONENT_TYPES, DEFAULT_DESCRIPTION, DEFAULT_PURPOSE, DEFAULT_TITLE, Selection, Step, TuiModel,
 };
 
 use crate::catalog::{SCANNERS, Scanner};
 
 const STAGES: &[&str] = &[
-    "Load System Security Plan (SSP)",
     "Create a Component",
     "Map Controls to Component",
     "Map Rules to Controls",
@@ -67,33 +65,26 @@ impl Screen {
 
     fn checklist(&mut self, model: &TuiModel) {
         let is_controls: bool = model.step == Step::Controls;
-        let (count, selection, label, reserved): (usize, &Selection, &str, usize) = if is_controls {
-            (
-                model.controls.len(),
-                &model.control_selection,
-                "Controls",
-                15,
-            )
+        let (items, selection, label): (&[String], &Selection, &str) = if is_controls {
+            (&model.controls, &model.control_selection, "Controls")
         } else {
-            (
-                model.scanner().known_rules().len(),
-                &model.zap_selection,
-                "Rules",
-                13,
-            )
+            (model.matching_rules(), &model.rule_selection, "Rules")
         };
+        let count: usize = items.len();
         if count == 0 {
-            self.line(model, "No controls found in the SSP.", Style::Detail);
+            let message: &str = if is_controls {
+                "No controls found in the SSP."
+            } else {
+                "No rule IDs match the prefix."
+            };
+            self.line(model, message, Style::Detail);
             return;
         }
-        let visible: std::ops::Range<usize> = selection.visible(count, model.height, reserved);
-        for index in visible.clone() {
-            let item: &str = if is_controls {
-                &model.controls[index]
-            } else {
-                model.scanner().known_rules()[index]
-            };
-            let prefix: &str = if selection.cursor == index && !model.is_zap_manual() {
+        let visible: std::ops::Range<usize> = selection.visible(count, model.height, 15);
+        let show_cursor: bool = is_controls || !model.manual_rules;
+        for (offset, item) in items[visible.clone()].iter().enumerate() {
+            let index: usize = visible.start + offset;
+            let prefix: &str = if selection.cursor == index && show_cursor {
                 "> "
             } else {
                 "  "
@@ -154,10 +145,7 @@ impl TuiModel {
             screen.line(self, &self.message, Style::Success);
         }
 
-        let title: &str = self
-            .plan
-            .as_ref()
-            .map_or("None", |plan| plan.metadata.title.as_str());
+        let title: &str = &self.plan.metadata.title;
         let status: String = format!(
             "SSP: {title} | Components Created: {}",
             self.components.len()
@@ -171,71 +159,38 @@ impl TuiModel {
 
     fn progress(&self, screen: &mut Screen) {
         let stage: usize = match self.step {
-            Step::Plan => 0,
-            Step::Title | Step::ComponentType | Step::Description | Step::Purpose => 1,
-            Step::Controls => 2,
+            Step::Title | Step::ComponentType | Step::Description | Step::Purpose => 0,
+            Step::Controls => 1,
             Step::Tool
             | Step::Rules
             | Step::RuleControl
             | Step::Justification
             | Step::Expiry
-            | Step::AnotherComponent => 3,
-            Step::Output | Step::Saved => 4,
+            | Step::AnotherComponent => 2,
+            Step::Output | Step::Saved => 3,
         };
 
         let prefix: String = format!("Part {}.", stage + 1);
         let active_label: String = format!("{prefix} {}", STAGES[stage]);
-
-        let labels: Vec<String> = STAGES
-            .iter()
-            .enumerate()
-            .map(|(index, label)| {
-                let marker: &str = if index <= stage { "●" } else { "○" };
-                let label: &str = if index == stage { &active_label } else { label };
-                format!("{marker} {label}")
-            })
-            .collect();
-        if labels.join("  ").width() > self.width {
-            screen.line(self, &active_label, Style::Step(prefix.len()));
-            return;
-        }
-
-        let labels: Vec<String> = labels
-            .iter()
-            .enumerate()
-            .map(|(index, label)| {
-                if index == stage {
-                    let (marker, step_label): (&str, &str) = label.split_at("● ".len());
-                    return paint(marker, Style::AccentText)
-                        + &paint(step_label, Style::Step(prefix.len()));
-                }
-                let style: Style = if index <= stage {
-                    Style::Accent
-                } else {
-                    Style::Detail
-                };
-                paint(label, style)
-            })
-            .collect();
-        screen.lines.push(labels.join("  "));
+        screen.line(self, &active_label, Style::Step(prefix.len()));
     }
 
     fn prompt(&self) -> Option<(String, Style)> {
         let rule_prompt: String;
         let (number, title): (usize, &str) = match self.step {
-            Step::Plan => (1, "Enter the file path to your SSP."),
             Step::Title => (1, "Enter a component title."),
             Step::ComponentType => (2, "Select a component type."),
             Step::Description => (3, "Enter a component description."),
             Step::Purpose => (4, "Enter a component purpose."),
             Step::Controls => (1, "Select the controls implemented by the component."),
             Step::Tool => (1, "Select a scanner."),
-            Step::Rules if self.is_zap_step() => (2, "Select one or more ZAP rules."),
             Step::Rules => {
-                rule_prompt = format!(
-                    "Enter rules for {} (comma separated).",
-                    self.scanner().name()
-                );
+                let scanner: &str = self.scanner().name();
+                rule_prompt = if self.is_rule_picker() {
+                    format!("Select or enter rules for {scanner}.")
+                } else {
+                    format!("Enter rules for {scanner} (comma separated).")
+                };
                 (2, &rule_prompt)
             }
             Step::RuleControl | Step::Justification | Step::Expiry => {
@@ -258,12 +213,33 @@ impl TuiModel {
 
     fn render_input(&self, screen: &mut Screen) {
         if self.busy {
-            let message: &str = if self.step == Step::Plan {
-                "Loading SSP..."
-            } else {
-                "Working..."
-            };
-            screen.line(self, message, Style::Detail);
+            screen.line(self, "Working...", Style::Detail);
+            return;
+        }
+        if self.step == Step::Rules
+            && let Some(catalog) = self.rule_catalog()
+        {
+            let date: String = catalog
+                .snapshot_date
+                .map_or_else(String::new, |date| format!(" (as of {date})"));
+            let count: usize = catalog.ids.len();
+            screen.line(self, &format!("{count} rules loaded{date}"), Style::Detail);
+            let filter_prefix: &str = if self.manual_rules { "  " } else { "> " };
+            screen.line(
+                self,
+                &format!("{filter_prefix}Filter by ID prefix: {}", self.rule_prefix),
+                Style::Detail,
+            );
+            screen.checklist(self);
+            let manual_prefix: &str = if self.manual_rules { "> " } else { "  " };
+            screen.line(
+                self,
+                &format!(
+                    "{manual_prefix}Additional IDs (comma separated): {}",
+                    self.input
+                ),
+                Style::Detail,
+            );
             return;
         }
         match self.step {
@@ -287,18 +263,8 @@ impl TuiModel {
                 screen.choices(self, &choices, cursor);
             }
             Step::Controls => screen.checklist(self),
-            Step::Rules if self.is_zap_step() => {
-                screen.checklist(self);
-                let prefix: &str = if self.zap_manual { "> " } else { "  " };
-                screen.line(
-                    self,
-                    &format!("{prefix}Additional IDs (comma separated): {}", self.input),
-                    Style::Detail,
-                );
-            }
             _ => {
                 let placeholder: &str = match self.step {
-                    Step::Plan => DEFAULT_SSP_PATH,
                     Step::Title => DEFAULT_TITLE,
                     Step::Description => DEFAULT_DESCRIPTION,
                     Step::Purpose => DEFAULT_PURPOSE,
@@ -313,16 +279,12 @@ impl TuiModel {
         }
     }
 
-    fn is_zap_manual(&self) -> bool {
-        self.is_zap_step() && self.zap_manual
-    }
-
     fn help(&self) -> &'static str {
         if self.busy {
             return "ctrl+c: quit";
         }
         match self.step {
-            Step::Plan => "enter: continue | tab: cycle JSON files | ctrl+c: quit",
+            Step::Title => "enter: continue | ctrl+c: quit",
             Step::ComponentType | Step::RuleControl => {
                 "enter: continue | ↑/↓: select | esc: back | ctrl+c: quit"
             }
@@ -332,8 +294,8 @@ impl TuiModel {
             Step::Tool => {
                 "enter: continue | ↑/↓: select | ctrl+d: finish rules | esc: back | ctrl+c: quit"
             }
-            Step::Rules if self.is_zap_step() => {
-                "enter: continue | ↑/↓: move | space: select | tab: additional IDs | esc: back | ctrl+c: quit"
+            Step::Rules if self.is_rule_picker() => {
+                "enter: continue | ↑/↓: move | space: select | type: filter | tab: additional IDs | esc: back | ctrl+c: quit"
             }
             Step::AnotherComponent => {
                 "enter: continue | y / n: add another component | ctrl+t: add another tool | esc: back | ctrl+c: quit"

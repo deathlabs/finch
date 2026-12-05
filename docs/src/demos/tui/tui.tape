@@ -17,38 +17,41 @@ Sleep 750ms
 Show
 Type "finch start tui --ssp ssp.json"
 Enter
+Sleep 3s
+Enter
 Sleep 2s
 Enter
-Sleep 800ms
+Sleep 2s
 Enter
-Sleep 800ms
+Sleep 2s
 Enter
-Sleep 800ms
-Enter
-Sleep 1200ms
+Sleep 3s
 Space
-Sleep 650ms
+Sleep 2s
 Enter
-Sleep 1100ms
+Sleep 2s
 Enter
-Sleep 1300ms
-Space
-Sleep 650ms
+Sleep 3s
+Type "10020"
+Sleep 1500ms
 Enter
-Sleep 1200ms
+Sleep 2500ms
 Enter
-Sleep 900ms
+Sleep 2500ms
 Type "The gateway filters HTTP requests before forwarding them."
+Sleep 1500ms
 Enter
-Sleep 1100ms
+Sleep 2500ms
 Type "2030-12-31"
+Sleep 1500ms
 Enter
-Sleep 1400ms
+Sleep 2500ms
 Type "n"
+Sleep 750ms
 Enter
-Sleep 1100ms
+Sleep 3s
 Enter
-Sleep 3600ms
+Sleep 5s
 Hide
 Ctrl+C
 Sleep 600ms

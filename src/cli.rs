@@ -107,8 +107,25 @@ struct SuppressionOptions {
 enum StartInterface {
     /// Start the TUI
     Tui {
-        #[arg(short, long, value_name = "PATH")]
-        ssp: Option<PathBuf>,
+        #[arg(
+            short,
+            long,
+            value_name = "PATH",
+            help = "Path to an OSCAL SSP JSON file"
+        )]
+        ssp: PathBuf,
+        #[arg(
+            long,
+            value_name = "PATH",
+            help = "Load ZAP rule IDs, one numeric ID per line"
+        )]
+        rules_file_zap: Option<PathBuf>,
+        #[arg(
+            long,
+            value_name = "PATH",
+            help = "Load Grype vulnerability IDs, one ID per line"
+        )]
+        rules_file_grype: Option<PathBuf>,
     },
     /// Start the MCP server over HTTP
     Mcp {
@@ -228,8 +245,14 @@ pub fn run() -> ExitCode {
         )),
         Command::Start { interface } => {
             match interface {
-                StartInterface::Tui { ssp } => {
-                    if let Err(error) = tui::run(ssp) {
+                StartInterface::Tui {
+                    ssp,
+                    rules_file_zap,
+                    rules_file_grype,
+                } => {
+                    if let Err(error) =
+                        tui::run(&ssp, rules_file_zap.as_deref(), rules_file_grype.as_deref())
+                    {
                         eprintln!("Failed to start the TUI: {error}");
                         return ExitCode::FAILURE;
                     }
