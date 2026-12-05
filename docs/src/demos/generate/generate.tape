@@ -25,7 +25,7 @@ Type "  --quiet | show_demo_finding"
 Enter
 Wait+Line@30s /^\$\s*$/
 Sleep 4s
-Type `finch generate \`
+Type `finch create \`
 Enter
 Type `  --mappings-file mappings.yaml \`
 Enter

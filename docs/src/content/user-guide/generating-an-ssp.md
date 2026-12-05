@@ -1,7 +1,7 @@
 # Generating an SSP
 
 This guide explains how to use Finch to generate a [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan) draft in OSCAL 1.1.3 JSON format.
-This guide and the `finch generate ssp` command were added to make it easier to try out Finch against a fictional [hosting platform](../GLOSSARY.md#hosting-platform).
+This guide uses `finch create ssp` to show how Finch works with a fictional [hosting platform](../GLOSSARY.md#hosting-platform).
 
 **Step 1.** Set the `PROFILE` environment variable to the URL of the OSCAL [profile](../GLOSSARY.md#profile). This example uses the [NIST SP 800-53 Revision 5 low-impact baseline profile](https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json).
 The profile selects [controls](../GLOSSARY.md#control) from the NIST [catalog](../GLOSSARY.md#catalog).
@@ -13,7 +13,7 @@ export PROFILE=https://raw.githubusercontent.com/usnistgov/oscal-content/main/ni
 **Step 2.** Run the command below to create the draft.
 
 ```bash
-finch generate ssp \
+finch create ssp \
   --system-name "Maycomb Library" \
   --description "Hosts the library catalog and patron portal." \
   --profile "$PROFILE" \

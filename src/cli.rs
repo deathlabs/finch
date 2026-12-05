@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use chrono::Utc;
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 
 use crate::error::Error;
@@ -15,7 +15,11 @@ use crate::ops::{
 use crate::{mcp, schema, ssp, store, suppressions, tui};
 
 #[derive(Parser)]
-#[command(about = "Shape what your scanners can see.", version)]
+#[command(
+    about = "Shape what your scanners can see.",
+    version,
+    next_display_order = 1
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -23,15 +27,17 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    #[command(about = "Start an interactive interface.")]
-    Start {
+    #[command(
+        about = "Create an SSP, mappings file, or scanner suppression file.",
+        alias = "generate",
+        args_conflicts_with_subcommands = true,
+        subcommand_negates_reqs = true
+    )]
+    Create {
         #[command(subcommand)]
-        interface: StartInterface,
-    },
-    #[command(about = "Get information about mappings files.")]
-    Get {
-        #[command(subcommand)]
-        entry: GetEntry,
+        artifact: Option<CreateArtifact>,
+        #[command(flatten)]
+        suppression: Option<SuppressionOptions>,
     },
     #[command(about = "Add components, controls, and rules to a mappings file.")]
     Add {
@@ -40,6 +46,11 @@ enum Command {
         #[command(subcommand)]
         entry: AddEntry,
     },
+    #[command(about = "Get information about mappings files.")]
+    Get {
+        #[command(subcommand)]
+        entry: GetEntry,
+    },
     #[command(about = "Delete components, controls, and rules from a mappings file.")]
     Delete {
         #[arg(long, value_name = "PATH", default_value = "mappings.yaml")]
@@ -47,24 +58,16 @@ enum Command {
         #[command(subcommand)]
         entry: DeleteEntry,
     },
-    #[command(
-        about = "Generate a draft SSP or scanner suppression files.",
-        args_conflicts_with_subcommands = true,
-        subcommand_negates_reqs = true
-    )]
-    Generate {
+    #[command(about = "Start an interactive interface.")]
+    Start {
         #[command(subcommand)]
-        artifact: Option<GenerateArtifact>,
-        #[command(flatten)]
-        suppression: Option<SuppressionOptions>,
+        interface: StartInterface,
     },
 }
 
 #[derive(Subcommand)]
-enum GenerateArtifact {
-    /// Generate scanner suppression files from a mappings file.
-    Suppression(SuppressionOptions),
-    /// Generate a draft OSCAL System Security Plan.
+enum CreateArtifact {
+    /// Create a draft OSCAL System Security Plan.
     Ssp {
         #[arg(long, help = "Name of the system")]
         system_name: String,
@@ -86,6 +89,8 @@ enum GenerateArtifact {
         #[arg(long, value_name = "PATH", help = "Path for the new SSP JSON file")]
         output: PathBuf,
     },
+    /// Create scanner suppression files from a mappings file.
+    Suppression(SuppressionOptions),
 }
 
 #[derive(Args)]
@@ -201,7 +206,13 @@ enum DeleteEntry {
 }
 
 pub fn run() -> ExitCode {
-    let cli: Cli = Cli::parse();
+    let mut command: clap::Command = Cli::command();
+    // Clap adds the built-in help subcommand during build.
+    command.build();
+    let matches: clap::ArgMatches = command
+        .mut_subcommand("help", |help| help.display_order(0))
+        .get_matches();
+    let cli: Cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
     let result: Result<(), Error> = match cli.command {
         Command::Add {
             mappings_file,
@@ -221,9 +232,9 @@ pub fn run() -> ExitCode {
             DeleteEntry::Control(input) => ops::delete_control(&mut document.components, &input),
             DeleteEntry::Rule(input) => ops::delete_rule(&mut document.components, &input),
         }),
-        Command::Generate {
+        Command::Create {
             artifact:
-                Some(GenerateArtifact::Ssp {
+                Some(CreateArtifact::Ssp {
                     system_name,
                     description,
                     profile,
@@ -232,16 +243,16 @@ pub fn run() -> ExitCode {
                 }),
             ..
         } => ssp::generate(&system_name, &description, &profile, &controls, &output),
-        Command::Generate {
-            artifact: Some(GenerateArtifact::Suppression(options)),
+        Command::Create {
+            artifact: Some(CreateArtifact::Suppression(options)),
             ..
         }
-        | Command::Generate {
+        | Command::Create {
             artifact: None,
             suppression: Some(options),
         } => generate_suppressions(&options.mappings_file, &options.tool, &options.output_dir),
-        Command::Generate { .. } => Err(Error::Invalid(
-            "expected a generate subcommand or --mappings-file".to_owned(),
+        Command::Create { .. } => Err(Error::Invalid(
+            "expected a create subcommand or --mappings-file".to_owned(),
         )),
         Command::Start { interface } => {
             match interface {

@@ -9,7 +9,7 @@ It assumes the security team has published a [mappings file version](../GLOSSARY
 Set `MAPPINGS_FILE` to the path to the downloaded [mappings file](../GLOSSARY.md#mappings-file) and `OUTPUT_DIR` to the destination directory.
 
 ```bash
-finch generate \
+finch create \
   --mappings-file "$MAPPINGS_FILE" \
   --tool grype \
   --output-dir "$OUTPUT_DIR"
