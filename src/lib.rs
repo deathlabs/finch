@@ -9,4 +9,5 @@ pub mod store;
 pub mod suppressions;
 
 mod mcp;
+mod output;
 mod tui;

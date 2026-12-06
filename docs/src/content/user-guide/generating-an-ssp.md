@@ -1,6 +1,6 @@
 # Generating an SSP
 
-This guide explains how to use Finch to generate a [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan) in OSCAL 1.1.3 JSON format.
+This guide explains how to use Finch to generate a [System Security Plan (SSP)](../GLOSSARY.md#system-security-plan) in OSCAL 1.1.3 format.
 
 ## Using the CLI
 
@@ -37,6 +37,7 @@ finch create ssp \
 ```
 
 Finch sets `last-modified` to the current UTC time and generates the required UUIDs.
+Finch writes JSON by default. To write YAML, use `--output-format yaml` and set `--output` to a path such as `ssp.yaml`.
 To supply a UUID, use `--ssp-uuid`, `--component-uuid`, or `--control ID=UUID`.
 Run `finch create ssp --help` to see all options.
 
@@ -45,3 +46,5 @@ Run `finch create ssp --help` to see all options.
 ```bash
 finch get ssp --ssp ssp.json
 ```
+
+The `get ssp` command accepts JSON and YAML files. Use `--output-format yaml` to print YAML. The default output is JSON.

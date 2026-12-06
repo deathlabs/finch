@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File};
-use std::io::{self, BufReader, Write};
+use std::fs;
+use std::io;
 use std::path::Path;
 
 use chrono::{SecondsFormat, Utc};
@@ -14,6 +14,7 @@ use uuid::{Uuid, Variant};
 
 use crate::error::Error;
 use crate::ops;
+use crate::output::OutputFormat;
 
 const OSCAL_VERSION: &str = "1.1.3";
 
@@ -150,20 +151,45 @@ impl Plan {
 }
 
 pub fn load(path: &Path) -> Result<Plan, Error> {
-    let file: File = File::open(path)?;
-    let document: PlanDocument = serde_json::from_reader(BufReader::new(file))?;
-    Ok(document.plan)
+    let (plan, _): (Plan, OutputFormat) = parse_plan(&fs::read_to_string(path)?)?;
+    Ok(plan)
 }
 
-/// Read the complete JSON document after checking that Finch can load the plan.
+/// Read the complete document after checking that Finch can load the plan.
 pub fn read_document(path: &Path) -> Result<String, Error> {
-    let document: String = fs::read_to_string(path)?;
-    let _: PlanDocument = serde_json::from_str(&document)?;
+    let (document, _): (String, OutputFormat) = read_document_with_format(path)?;
     Ok(document)
+}
+
+pub(crate) fn read_document_with_format(path: &Path) -> Result<(String, OutputFormat), Error> {
+    let document: String = fs::read_to_string(path)?;
+    let (_, format): (Plan, OutputFormat) = parse_plan(&document)?;
+    Ok((document, format))
+}
+
+fn parse_plan(document: &str) -> Result<(Plan, OutputFormat), Error> {
+    match serde_json::from_str(document) {
+        Ok(PlanDocument { plan }) => Ok((plan, OutputFormat::Json)),
+        Err(json_error) => match serde_yaml_ng::from_str(document) {
+            Ok(PlanDocument { plan }) => Ok((plan, OutputFormat::Yaml)),
+            Err(_) if document.trim_start().starts_with('{') => Err(json_error.into()),
+            Err(error) => Err(Error::Invalid(format!(
+                "expected an OSCAL System Security Plan: {error}"
+            ))),
+        },
+    }
 }
 
 /// Generate a draft OSCAL SSP from the supplied details.
 pub fn generate(input: &CreatePlan, output: &Path) -> Result<(), Error> {
+    generate_with_format(input, output, OutputFormat::Json)
+}
+
+pub(crate) fn generate_with_format(
+    input: &CreatePlan,
+    output: &Path,
+    output_format: OutputFormat,
+) -> Result<(), Error> {
     let system_name: &str = single_line(&input.system_name, "system name")?;
     if system_name.chars().any(char::is_control) {
         return Err(Error::Invalid(
@@ -256,8 +282,7 @@ pub fn generate(input: &CreatePlan, output: &Path) -> Result<(), Error> {
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     let mut file: NamedTempFile = NamedTempFile::new_in(parent)?;
-    serde_json::to_writer_pretty(&mut file, &document).map_err(io::Error::from)?;
-    writeln!(file)?;
+    output_format.write(&mut file, &document)?;
     file.persist_noclobber(output).map_err(|error| {
         if error.error.kind() == io::ErrorKind::AlreadyExists {
             Error::AlreadyExists(format!(

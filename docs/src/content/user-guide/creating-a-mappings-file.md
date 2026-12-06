@@ -11,17 +11,17 @@ Review the SSP for the [components](../GLOSSARY.md#component) and implemented [c
 
 ## Using the CLI
 
-Run this command with the path to the SSP and a new output path.
+To create a mappings file using the [Command-Line Interface (CLI)](../GLOSSARY.md#cli), run the command below. Finch copies the SSP metadata into the new file and writes an empty `components` list.
 
 ```bash
-finch create mappings-file --ssp ssp.json --output mappings.yaml
+finch create mappings-file --ssp ssp.json --output mappings.json
 ```
 
-Finch copies the SSP metadata into the new file and writes an empty `components` list. Populate the file with `finch add component`, `finch add control`, and `finch add rule`.
+Finch writes JSON by default. To write YAML, use `--output-format yaml` and set `--output` to a path such as `mappings.yaml`.
 
 ## Using the TUI
 
-Start the [Terminal User Interface (TUI)](../GLOSSARY.md#tui) with the SSP path in `--ssp`.
+To create a mappings file using the [Terminal User Interface (TUI)](../GLOSSARY.md#tui), run the command below.
 
 ```bash
 finch start tui --ssp ssp.json

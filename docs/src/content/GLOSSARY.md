@@ -4,6 +4,10 @@
 
 An OSCAL-based document that defines and organizes a set of [controls](#control). One example is the [NIST SP 800-53 Revision 5 catalog](https://github.com/usnistgov/oscal-content/blob/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json).
 
+## CLI
+
+Command-Line Interface. A text-based interface that lets a person or script run commands.
+
 ## Component
 
 An OSCAL-based representation of a [hosting platform](#hosting-platform) element and the implemented [controls](#control) it supports, as documented in the hosting platform’s [system security plan](#system-security-plan). For example, a Web Application Firewall is a [component](#component) that can support implemented controls from the System and Communications Protection (SC) family.

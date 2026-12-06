@@ -20,6 +20,7 @@ finch create \
 Finch checks the current date in UTC.
 It generates suppressions only for [mappings](../GLOSSARY.md#mapping) whose [expiry](../GLOSSARY.md#expiry) is that date or later.
 The `grype-suppression-report.json` file lists the [components](../GLOSSARY.md#component) and [controls](../GLOSSARY.md#control) that support each suppression.
+Finch prints the generation summary as JSON by default. Use `--output-format yaml` to print the summary as YAML.
 
 **Step 3.** They run Grype with the generated `grype-ignore.yaml` configuration.
 Set `SCAN_TARGET` to the input to scan (e.g., `sbom:path/to/sbom.json`).

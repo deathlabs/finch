@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use chrono::Utc;
-use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::Serialize;
 
 use crate::error::Error;
@@ -12,7 +12,10 @@ use crate::ops::{
     self, CreateComponent, DeleteComponent, DeleteControl, DeleteRule, GetComponent, GetControl,
     GetRule, MapControl, MapRule,
 };
+use crate::output::OutputFormat;
 use crate::{mcp, schema, ssp, store, suppressions, tui};
+
+const DEFAULT_OUTPUT_FORMAT: &str = "json";
 
 #[derive(Parser)]
 #[command(
@@ -71,15 +74,19 @@ enum CreateArtifact {
     Ssp {
         #[command(flatten)]
         input: Box<ssp::CreatePlan>,
-        #[arg(long, value_name = "PATH", help = "Path for the new SSP JSON file")]
+        #[arg(long, value_name = "PATH", help = "Path for the new SSP")]
         output: PathBuf,
+        #[arg(short = 'o', long, value_enum, default_value = DEFAULT_OUTPUT_FORMAT)]
+        output_format: OutputFormat,
     },
     /// Create an empty mappings file with metadata from an SSP.
     MappingsFile {
-        #[arg(long, value_name = "PATH", help = "Path to an OSCAL SSP JSON file")]
+        #[arg(long, value_name = "PATH", help = "Path to an OSCAL SSP")]
         ssp: PathBuf,
         #[arg(long, value_name = "PATH", help = "Path for the new mappings file")]
         output: PathBuf,
+        #[arg(short = 'o', long, value_enum, default_value = DEFAULT_OUTPUT_FORMAT)]
+        output_format: OutputFormat,
     },
     /// Create scanner suppression files from a mappings file.
     Suppression(SuppressionOptions),
@@ -98,18 +105,21 @@ struct SuppressionOptions {
         help = "Directory for the generated files"
     )]
     output_dir: PathBuf,
+    #[arg(
+        short = 'o',
+        long,
+        value_enum,
+        default_value = DEFAULT_OUTPUT_FORMAT,
+        help = "Format for the printed summary"
+    )]
+    output_format: OutputFormat,
 }
 
 #[derive(Subcommand)]
 enum StartInterface {
     /// Start the TUI
     Tui {
-        #[arg(
-            short,
-            long,
-            value_name = "PATH",
-            help = "Path to an OSCAL SSP JSON file"
-        )]
+        #[arg(short, long, value_name = "PATH", help = "Path to an OSCAL SSP")]
         ssp: PathBuf,
         #[arg(
             long,
@@ -135,12 +145,17 @@ enum StartInterface {
 
 #[derive(Subcommand)]
 enum GetEntry {
-    #[command(about = "Print the schema for mappings files in JSON.")]
-    Schema,
-    #[command(about = "Print an OSCAL System Security Plan in JSON.")]
+    #[command(about = "Print the schema for mappings files.")]
+    Schema {
+        #[arg(short = 'o', long, value_enum, default_value = DEFAULT_OUTPUT_FORMAT)]
+        output_format: OutputFormat,
+    },
+    #[command(about = "Print an OSCAL System Security Plan.")]
     Ssp {
-        #[arg(long, value_name = "PATH", help = "Path to an OSCAL SSP JSON file")]
+        #[arg(long, value_name = "PATH", help = "Path to an OSCAL SSP")]
         ssp: PathBuf,
+        #[arg(short = 'o', long, value_enum, default_value = DEFAULT_OUTPUT_FORMAT)]
+        output_format: OutputFormat,
     },
     #[command(about = "Print one component or all components with their mappings.")]
     Component {
@@ -172,14 +187,8 @@ enum GetEntry {
 struct GetOptions {
     #[arg(long, value_name = "PATH", default_value = "mappings.yaml")]
     mappings_file: PathBuf,
-    #[arg(short = 'o', long, value_enum, default_value = "json")]
+    #[arg(short = 'o', long, value_enum, default_value = DEFAULT_OUTPUT_FORMAT)]
     output_format: OutputFormat,
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-enum OutputFormat {
-    Json,
-    Yaml,
 }
 
 #[derive(Subcommand)]
@@ -230,11 +239,21 @@ pub fn run() -> ExitCode {
             DeleteEntry::Rule(input) => ops::delete_rule(&mut document.components, &input),
         }),
         Command::Create {
-            artifact: Some(CreateArtifact::Ssp { input, output }),
+            artifact:
+                Some(CreateArtifact::Ssp {
+                    input,
+                    output,
+                    output_format,
+                }),
             ..
-        } => ssp::generate(&input, &output),
+        } => ssp::generate_with_format(&input, &output, output_format),
         Command::Create {
-            artifact: Some(CreateArtifact::MappingsFile { ssp, output }),
+            artifact:
+                Some(CreateArtifact::MappingsFile {
+                    ssp,
+                    output,
+                    output_format,
+                }),
             ..
         } => ssp::load(&ssp)
             .map_err(|error| {
@@ -243,7 +262,13 @@ pub fn run() -> ExitCode {
                     ssp.display()
                 ))
             })
-            .and_then(|plan| store::create(&output, &MappingsFile::from_plan(&plan, Vec::new()))),
+            .and_then(|plan| {
+                store::create_with_format(
+                    &output,
+                    &MappingsFile::from_plan(&plan, Vec::new()),
+                    output_format,
+                )
+            }),
         Command::Create {
             artifact: Some(CreateArtifact::Suppression(options)),
             ..
@@ -251,7 +276,7 @@ pub fn run() -> ExitCode {
         | Command::Create {
             artifact: None,
             suppression: Some(options),
-        } => generate_suppressions(&options.mappings_file, &options.tool, &options.output_dir),
+        } => generate_suppressions(&options),
         Command::Create { .. } => Err(Error::Invalid(
             "expected a create subcommand or --mappings-file".to_owned(),
         )),
@@ -306,23 +331,15 @@ pub fn run() -> ExitCode {
             ops::get_rule(&document.components, &input)
         }),
         Command::Get {
-            entry: GetEntry::Ssp { ssp },
-        } => print_ssp(&ssp),
+            entry: GetEntry::Ssp { ssp, output_format },
+        } => print_ssp(&ssp, output_format),
         Command::Get {
-            entry: GetEntry::Schema,
-        } => {
-            let result: io::Result<()> = (|| {
-                let mut output: io::StdoutLock<'_> = io::stdout().lock();
-                serde_json::to_writer_pretty(&mut output, &schema::mappings())?;
-                writeln!(output)?;
-                Ok(())
-            })();
-            if let Err(error) = result {
-                eprintln!("Failed to write the mappings schema: {error}");
-                return ExitCode::FAILURE;
-            }
-            return ExitCode::SUCCESS;
-        }
+            entry: GetEntry::Schema { output_format },
+        } => output_format
+            .write(io::stdout().lock(), &schema::mappings())
+            .map_err(|error| {
+                Error::Invalid(format!("Failed to write the mappings schema: {error}"))
+            }),
     };
     if let Err(error) = result {
         eprintln!("{error}");
@@ -331,33 +348,49 @@ pub fn run() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn print_ssp(path: &Path) -> Result<(), Error> {
-    let document: String = ssp::read_document(path).map_err(|error| {
-        Error::Invalid(format!(
-            "expected a readable SSP at {}: {error}",
-            path.display()
-        ))
-    })?;
+fn print_ssp(path: &Path, output_format: OutputFormat) -> Result<(), Error> {
+    let (document, input_format): (String, OutputFormat) = ssp::read_document_with_format(path)
+        .map_err(|error| {
+            Error::Invalid(format!(
+                "expected a readable SSP at {}: {error}",
+                path.display()
+            ))
+        })?;
     let mut output: io::StdoutLock<'_> = io::stdout().lock();
-    output.write_all(document.as_bytes())?;
-    output.flush()?;
-    Ok(())
+    match (input_format, output_format) {
+        (OutputFormat::Json, OutputFormat::Json) | (OutputFormat::Yaml, OutputFormat::Yaml) => {
+            output.write_all(document.as_bytes())?;
+            output.flush()?;
+            Ok(())
+        }
+        (OutputFormat::Json, OutputFormat::Yaml) => {
+            let document: serde_json::Value = serde_json::from_str(&document)?;
+            output_format.write(output, &document)
+        }
+        (OutputFormat::Yaml, OutputFormat::Json) => {
+            let document: serde_json::Value =
+                serde_yaml_ng::from_str(&document).map_err(|error| {
+                    Error::Invalid(format!("expected an OSCAL System Security Plan: {error}"))
+                })?;
+            output_format.write(output, &document)
+        }
+    }
 }
 
-fn generate_suppressions(mappings_file: &Path, tool: &str, output_dir: &Path) -> Result<(), Error> {
-    let summary: suppressions::Summary =
-        suppressions::generate(mappings_file, tool, output_dir, Utc::now().date_naive())?;
-    let mut output: io::StdoutLock<'_> = io::stdout().lock();
-    writeln!(
-        output,
-        "wrote {} files to {} ({} {} rules suppressed)",
-        summary.file_count,
-        output_dir.display(),
-        summary.rule_count,
-        summary.scanner.name().to_ascii_uppercase()
+fn generate_suppressions(options: &SuppressionOptions) -> Result<(), Error> {
+    let summary: suppressions::Summary = suppressions::generate(
+        &options.mappings_file,
+        &options.tool,
+        &options.output_dir,
+        Utc::now().date_naive(),
     )?;
-    output.flush()?;
-    Ok(())
+    let summary: serde_json::Value = serde_json::json!({
+        "file_count": summary.file_count,
+        "output_dir": options.output_dir.display().to_string(),
+        "rule_count": summary.rule_count,
+        "scanner": summary.scanner.name(),
+    });
+    options.output_format.write(io::stdout().lock(), &summary)
 }
 
 fn print_entry<T: Serialize + ?Sized>(
@@ -366,14 +399,5 @@ fn print_entry<T: Serialize + ?Sized>(
 ) -> Result<(), Error> {
     let document: MappingsFile = store::load(&options.mappings_file)?;
     let entry: &T = find(&document)?;
-    let mut output: io::StdoutLock<'_> = io::stdout().lock();
-    match options.output_format {
-        OutputFormat::Json => {
-            serde_json::to_writer_pretty(&mut output, entry).map_err(io::Error::from)?;
-            writeln!(output)?;
-        }
-        OutputFormat::Yaml => serde_yaml_ng::to_writer(&mut output, entry)?,
-    }
-    output.flush()?;
-    Ok(())
+    options.output_format.write(io::stdout().lock(), entry)
 }

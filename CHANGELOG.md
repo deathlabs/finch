@@ -5,7 +5,8 @@
 ### Added
 
 * Added `finch create ssp` in 0.1.2 to create a draft OSCAL [system security plan](docs/src/content/GLOSSARY.md#system-security-plan). It uses the system details, [profile](docs/src/content/GLOSSARY.md#profile), [component](docs/src/content/GLOSSARY.md#component), and [control IDs](docs/src/content/GLOSSARY.md#control-id) supplied by the caller. Finch sets the timestamp and generates required UUIDs where needed. Finch 0.1.1 could read existing plans.
-* Added `finch get ssp --ssp PATH` in 0.1.2 to print the complete SSP as JSON. Finch 0.1.1 read SSPs through the interactive workflow.
+* Added `finch get ssp --ssp PATH` in 0.1.2 to print the complete SSP. Finch 0.1.1 read SSPs through the interactive workflow.
+* Finch 0.1.2 defaults to JSON output on every `get` and `create` command. Use `--output-format yaml` to select YAML. Finch 0.1.1 supported format selection on `get component`, `get control`, and `get rule`.
 * Added `finch create suppression` in 0.1.2 for Grype and ZAP [suppressions](docs/src/content/GLOSSARY.md#suppression).
 * In 0.1.2, `finch get component` lists all [components](docs/src/content/GLOSSARY.md#component) in a [mappings file](docs/src/content/GLOSSARY.md#mappings-file) when you omit `--component-name`. In 0.1.1, the flag was required.
 * Added `finch create mappings-file` in 0.1.2. The command creates an empty mappings file with metadata from an SSP. Finch 0.1.1 used the interactive workflow to create files from an SSP.

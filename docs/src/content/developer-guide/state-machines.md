@@ -24,15 +24,16 @@ stateDiagram-v2
 
 | Current State | Event                  | Preconditions                                                                                   | Next State | Effects                                                        |
 |---------------|------------------------|-------------------------------------------------------------------------------------------------|------------|----------------------------------------------------------------|
-| Absent        | Create component       | The name, type, description, and purpose are not empty. No component has the same name.         | Present    | Finch assigns a UUID and creates the component without controls or rule-to-component mappings. |
-| Present       | Update component       | At least one field changes. Changed fields are not empty. A changed name remains unique.        | Present    | Finch preserves the UUID, controls, and rule-to-component mappings. |
+| Absent        | Create component       | The name, type, description, and purpose are nonblank. No component has the same name.           | Present    | Finch assigns a UUID and creates the component without controls or rule-to-component mappings. |
+| Present       | Update component       | At least one field is supplied. Each value is nonblank. A supplied name is unique.               | Present    | Finch preserves the UUID, controls, and rule-to-component mappings. |
 | Present       | Delete component       | No controls or rule-to-component mappings depend on the component.                              | Absent     | Finch removes the component.                                   |
 | Present       | Force-delete component | None.                                                                                           | Absent     | Finch removes the component, its controls, and its rule-to-component mappings. |
 
 ### Invariants
 
 * A component name identifies exactly one component in a mappings file.
-* Creating or updating a component cannot produce an empty name, type, description, or purpose.
+* Finch requires a nonblank name, type, description, and purpose when it creates a component.
+* When Finch updates a component, it validates the supplied fields. A description may remain absent when an update supplies other fields.
 * A rejected event leaves the component and its dependent entries unchanged.
 
 ## Control-to-Component Mapping

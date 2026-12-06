@@ -1,22 +1,39 @@
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions, Permissions};
-use std::io::{self, BufReader, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use tempfile::NamedTempFile;
 
 use crate::error::Error;
 use crate::model::MappingsFile;
+use crate::output::OutputFormat;
 
 pub fn load(path: &Path) -> Result<MappingsFile, Error> {
-    let file: File = File::open(path)?;
-    Ok(serde_yaml_ng::from_reader(BufReader::new(file))?)
+    let (document, _): (MappingsFile, OutputFormat) = load_with_format(path)?;
+    Ok(document)
+}
+
+fn load_with_format(path: &Path) -> Result<(MappingsFile, OutputFormat), Error> {
+    let contents: Vec<u8> = fs::read(path)?;
+    if let Ok(document) = serde_json::from_slice(&contents) {
+        return Ok((document, OutputFormat::Json));
+    }
+    Ok((serde_yaml_ng::from_slice(&contents)?, OutputFormat::Yaml))
 }
 
 /// Create a document atomically at a new path.
 pub fn create(path: &Path, document: &MappingsFile) -> Result<(), Error> {
+    create_with_format(path, document, OutputFormat::Yaml)
+}
+
+pub(crate) fn create_with_format(
+    path: &Path,
+    document: &MappingsFile,
+    output_format: OutputFormat,
+) -> Result<(), Error> {
     with_lock(path, |path| {
-        let file: NamedTempFile = write_temp_file(path, document)?;
+        let file: NamedTempFile = write_temp_file(path, document, output_format)?;
         file.persist_noclobber(path).map_err(|error| {
             if error.error.kind() == io::ErrorKind::AlreadyExists {
                 Error::AlreadyExists(format!("expected a new output file at {}", path.display()))
@@ -30,7 +47,7 @@ pub fn create(path: &Path, document: &MappingsFile) -> Result<(), Error> {
 
 /// Replace or create a document atomically.
 pub fn save(path: &Path, document: &MappingsFile) -> Result<(), Error> {
-    with_lock(path, |path| save_locked(path, document))
+    with_lock(path, |path| save_locked(path, document, OutputFormat::Yaml))
 }
 
 /// Hold the same lock from before reading through the final rename.
@@ -39,9 +56,9 @@ pub fn update(
     operation: impl FnOnce(&mut MappingsFile) -> Result<(), Error>,
 ) -> Result<(), Error> {
     with_lock(path, |path| {
-        let mut document: MappingsFile = load(path)?;
+        let (mut document, format): (MappingsFile, OutputFormat) = load_with_format(path)?;
         operation(&mut document)?;
-        save_locked(path, &document)
+        save_locked(path, &document, format)
     })
 }
 
@@ -83,13 +100,13 @@ pub(crate) fn with_lock(
     operation(&path)
 }
 
-fn save_locked(path: &Path, document: &MappingsFile) -> Result<(), Error> {
+fn save_locked(path: &Path, document: &MappingsFile, format: OutputFormat) -> Result<(), Error> {
     let permissions: Option<Permissions> = match fs::metadata(path) {
         Ok(metadata) => Some(metadata.permissions()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
         Err(error) => return Err(error.into()),
     };
-    let file: NamedTempFile = write_temp_file(path, document)?;
+    let file: NamedTempFile = write_temp_file(path, document, format)?;
     if let Some(permissions) = permissions {
         file.as_file().set_permissions(permissions)?;
     }
@@ -97,13 +114,16 @@ fn save_locked(path: &Path, document: &MappingsFile) -> Result<(), Error> {
     Ok(())
 }
 
-fn write_temp_file(path: &Path, document: &MappingsFile) -> Result<NamedTempFile, Error> {
+fn write_temp_file(
+    path: &Path,
+    document: &MappingsFile,
+    format: OutputFormat,
+) -> Result<NamedTempFile, Error> {
     let parent: &Path = path
         .parent()
         .ok_or_else(|| Error::Invalid("expected a mappings file path".to_owned()))?;
     let mut file: NamedTempFile = NamedTempFile::new_in(parent)?;
-    serde_yaml_ng::to_writer(&mut file, document)?;
-    file.flush()?;
+    format.write(&mut file, document)?;
     Ok(file)
 }
 
