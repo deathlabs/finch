@@ -56,9 +56,3 @@ The expiry must be on or after the current UTC date.
 The demo below uses a fictional SSP to map a ZAP rule to a component and export `mappings.yaml`.
 
 ![Finch Terminal User Interface demo](assets/tui.gif)
-
-<a id="publish-the-mappings-file"></a>
-
-## Publishing the Mappings File
-
-The security team publishes the first [mappings file version](../GLOSSARY.md#mappings-file-version). For example, they can commit the file to a GitHub or GitLab repository and tag the commit. The tag gives others a specific version of the file to download.

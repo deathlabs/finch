@@ -16,6 +16,7 @@ nav = [
     { "Proposing Components" = "user-guide/proposing-components.md" },
     { "Proposing a New Control-to-Component Mapping" = "user-guide/proposing-a-new-control-to-component-mapping.md" },
     { "Proposing a New Rule-to-Component Mapping" = "user-guide/proposing-a-new-rule-to-component-mapping.md" },
+    { "Publishing the Mappings File" = "user-guide/publishing-the-mappings-file.md" },
     { "Generating a New Suppression" = "user-guide/generating-a-new-suppression.md" },
     { "Editing a Mappings File" = "user-guide/editing-a-mappings-file.md" },
   ] },

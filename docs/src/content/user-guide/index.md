@@ -7,4 +7,5 @@ A [system security plan](../GLOSSARY.md#system-security-plan) provides the [cont
 To try the workflow with an example, [generate a draft SSP](generating-an-ssp.md).
 Learn how to [create a mappings file](creating-a-mappings-file.md) and [view its components](viewing-components.md).
 Propose [components](proposing-components.md), [control-to-component mappings](proposing-a-new-control-to-component-mapping.md), and [rule-to-component mappings](proposing-a-new-rule-to-component-mapping.md) for review.
+[Publish the mappings file](publishing-the-mappings-file.md).
 [Generate suppressions](generating-a-new-suppression.md) for your scanners and [edit the mappings file](editing-a-mappings-file.md) as your hosting platform changes.
